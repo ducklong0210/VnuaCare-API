@@ -50,7 +50,7 @@ public class UserLoginCommand : IRequest<LoginResponseModel>
         {
             var model = request.LoginModel;
 
-            Log.Information($"User Login Attempt: {model.LoginIdentifier}");
+            Log.Information($"Đăng nhập: {model.LoginIdentifier}");
 
             // Tìm user theo username hoặc email
             var user = await _dataContext.VcUsers
@@ -58,7 +58,7 @@ public class UserLoginCommand : IRequest<LoginResponseModel>
 
             if (user == null || !_passwordHasher.VerifyPassword(model.Password, user.Password))
             {
-                Log.Warning($"Login failed for user: {model.LoginIdentifier}");
+                Log.Warning($"Nguoi dung dang nhap that bai: {model.LoginIdentifier}");
                 throw new ArgumentException("Tài khoản hoặc mật khẩu không chính xác.");
             }
 

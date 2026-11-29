@@ -135,6 +135,11 @@ public class SendHealthDeclineAlertCommand : IRequest<SendHealthAlertResultModel
     <p><strong>Khuyến nghị &amp; Lời dặn dò:</strong><br/>{recommendation}</p>
     <p style=""margin-top: 20px; font-size: 13px; color: #64748b;"">Vui lòng đăng nhập vào cổng thông tin VnuaCare để xem đầy đủ chỉ số sinh tồn, kết quả khám chuyên khoa và chẩn đoán hình ảnh.</p>
   </div>
+  <div style=""background-color: #f8fafc; border-top: 1px solid #e2e8f0; padding: 16px 24px; text-align: center; font-size: 12px; color: #64748b; line-height: 1.6;"">
+    <p style=""margin: 0; font-weight: bold; color: #0f766e;"">VnuaCare - Trạm Y tế Học viện Nông nghiệp Việt Nam</p>
+    <p style=""margin: 4px 0 0;"">Địa chỉ: Trâu Quỳ, Gia Lâm, Hà Nội &bull; Cổng thông tin: <a href=""https://vnuacare.online"" style=""color: #0f766e; text-decoration: none;"">vnuacare.online</a></p>
+    <p style=""margin: 6px 0 0; font-size: 11px; color: #94a3b8;"">Đây là email tự động từ hệ thống, vui lòng không trả lời trực tiếp email này.<br/>&copy; {DateTime.Now.Year} VnuaCare. Bảo lưu mọi quyền.</p>
+  </div>
 </div>";
         }
     }

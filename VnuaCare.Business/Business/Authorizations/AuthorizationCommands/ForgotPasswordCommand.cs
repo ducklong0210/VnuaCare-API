@@ -76,8 +76,30 @@ public class ForgotPasswordCommand : IRequest<string>
 
             try
             {
+                string resetHtmlBody = $@"
+<div style=""font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden;"">
+  <div style=""background-color: #0f766e; color: #ffffff; padding: 20px 24px;"">
+    <h2 style=""margin: 0; font-size: 18px;"">ĐẶT LẠI MẬT KHẨU TÀI KHOẢN</h2>
+    <p style=""margin: 6px 0 0; font-size: 13px; opacity: 0.9;"">Hệ thống Quản lý Sức khỏe Cán bộ - Học viện Nông nghiệp Việt Nam (VnuaCare)</p>
+  </div>
+  <div style=""padding: 24px; color: #1e293b; line-height: 1.6; font-size: 14px;"">
+    <p style=""margin-top: 0;"">Chào bạn,</p>
+    <p>Hệ thống vừa nhận được yêu cầu đặt lại mật khẩu cho tài khoản liên kết với email này. Mã xác thực (OTP) của bạn là:</p>
+    <div style=""margin: 20px 0; padding: 16px; background-color: #f0fdfa; border: 1px dashed #0f766e; border-radius: 8px; text-align: center;"">
+      <span style=""font-size: 30px; font-weight: bold; letter-spacing: 8px; color: #0f766e;"">{otp}</span>
+    </div>
+    <p>Mã xác thực có hiệu lực trong <strong>15 phút</strong>. Tuyệt đối không chia sẻ mã này với bất kỳ ai.</p>
+    <p style=""font-size: 13px; color: #64748b; margin-bottom: 0;"">Nếu bạn không yêu cầu đặt lại mật khẩu, vui lòng bỏ qua email này để đảm bảo an toàn tài khoản.</p>
+  </div>
+  <div style=""background-color: #f8fafc; border-top: 1px solid #e2e8f0; padding: 16px 24px; text-align: center; font-size: 12px; color: #64748b; line-height: 1.6;"">
+    <p style=""margin: 0; font-weight: bold; color: #0f766e;"">VnuaCare - Trạm Y tế Học viện Nông nghiệp Việt Nam</p>
+    <p style=""margin: 4px 0 0;"">Địa chỉ: Trâu Quỳ, Gia Lâm, Hà Nội &bull; Cổng thông tin: <a href=""https://vnuacare.online"" style=""color: #0f766e; text-decoration: none;"">vnuacare.online</a></p>
+    <p style=""margin: 6px 0 0; font-size: 11px; color: #94a3b8;"">Đây là email tự động từ hệ thống, vui lòng không trả lời trực tiếp email này.<br/>&copy; {DateTime.Now.Year} VnuaCare. Bảo lưu mọi quyền.</p>
+  </div>
+</div>";
+
                 await _emailService.SendEmailAsync(email, "VnuaCare - Mã xác thực đặt lại mật khẩu",
-                    $"<html lang=\"vi\"><body><h2>Đặt lại mật khẩu VnuaCare</h2><p>Mã xác thực của bạn là:</p><p style=\"font-size:28px;font-weight:bold;letter-spacing:6px\">{otp}</p><p>Mã có hiệu lực trong 15 phút. Không chia sẻ mã này với bất kỳ ai.</p><p>Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này.</p></body></html>",
+                    resetHtmlBody,
                     "PasswordReset", user.UserId);
             }
             catch
