@@ -38,24 +38,12 @@ public class GetComboxCampaignQuery : IRequest<List<CampaignSelectModel>>
 
         public async Task<List<CampaignSelectModel>> Handle(GetComboxCampaignQuery request, CancellationToken cancellationToken)
         {
-            string cacheKey = $"campaigns-{VnuaCareCacheConstant.LIST_SELECT}-year-{(request.Year.HasValue ? request.Year.Value.ToString() : "all")}-status-{(string.IsNullOrWhiteSpace(request.Status) ? "all" : request.Status.Trim())}";
+            // Dùng chung 1 khóa Cache chuẩn CampaignConstant.BuildCacheKey() để khi Thêm/Sửa/Xóa đợt khám xóa cache ngay lập tức
+            string cacheKey = CampaignConstant.BuildCacheKey();
 
-            var result = await _cacheService.GetOrCreate<List<CampaignSelectModel>>(cacheKey, async () =>
+            var allCampaigns = await _cacheService.GetOrCreate<List<CampaignSelectModel>>(cacheKey, async () =>
             {
-                var query = _dataContext.VcCheckupCampaigns.AsNoTracking();
-
-                if (request.Year.HasValue && request.Year.Value > 0)
-                {
-                    query = query.Where(x => x.Year == request.Year.Value);
-                }
-
-                if (!string.IsNullOrWhiteSpace(request.Status))
-                {
-                    var status = request.Status.Trim().ToUpper();
-                    query = query.Where(x => x.Status.ToUpper() == status);
-                }
-
-                var list = await query
+                return await _dataContext.VcCheckupCampaigns.AsNoTracking()
                     .OrderByDescending(x => x.Year)
                     .ThenByDescending(x => x.StartDate)
                     .Select(x => new CampaignSelectModel
@@ -64,14 +52,28 @@ public class GetComboxCampaignQuery : IRequest<List<CampaignSelectModel>>
                         CampaignName = x.CampaignName,
                         CampaignCode = x.CampaignCode,
                         Year = x.Year,
+                        StartDate = x.StartDate,
+                        EndDate = x.EndDate,
+                        HospitalPartner = x.HospitalPartner,
                         Status = x.Status
                     })
                     .ToListAsync(cancellationToken);
+            }) ?? new List<CampaignSelectModel>();
 
-                return list;
-            });
+            IEnumerable<CampaignSelectModel> filtered = allCampaigns;
 
-            return result ?? new List<CampaignSelectModel>();
+            if (request.Year.HasValue && request.Year.Value > 0)
+            {
+                filtered = filtered.Where(x => x.Year == request.Year.Value);
+            }
+
+            if (!string.IsNullOrWhiteSpace(request.Status))
+            {
+                var status = request.Status.Trim().ToUpperInvariant();
+                filtered = filtered.Where(x => string.Equals(x.Status, status, StringComparison.OrdinalIgnoreCase));
+            }
+
+            return filtered.ToList();
         }
     }
 }

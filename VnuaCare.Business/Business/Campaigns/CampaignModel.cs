@@ -62,7 +62,7 @@ public record DeleteCampaignModel : CampaignBaseModel
 }
 
 /// <summary>
-/// DTO danh mục Đợt khám sức khỏe phục vụ hiển thị combobox / dropdown
+/// DTO danh mục Đợt khám sức khỏe phục vụ hiển thị combobox / dropdown và bảng quản lý đợt khám
 /// </summary>
 public record CampaignSelectModel
 {
@@ -70,5 +70,8 @@ public record CampaignSelectModel
     public string CampaignName { get; init; } = string.Empty;
     public string CampaignCode { get; init; } = string.Empty;
     public int Year { get; init; }
+    public DateTime StartDate { get; init; }
+    public DateTime EndDate { get; init; }
+    public string HospitalPartner { get; init; } = string.Empty;
     public string Status { get; init; } = string.Empty;
 }
