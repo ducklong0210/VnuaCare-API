@@ -11,6 +11,7 @@ using VnuaCare.Business.Business.Services;
 using VnuaCare.Business.Business.Services.CacheService;
 using VnuaCare.Business.Services;
 using VnuaCare.Data.Systems.DataContext;
+using VnuaCare.Infrastructure.Pdf;
 using VnuaCare.Infrastructure.Services;
 using VnuaCare.Shared.Configurations;
 using VnuaCare.Shared.ContextAccessor;
@@ -85,9 +86,10 @@ builder.Services.AddDbContext<VnuaCareReadDataContext>(options =>
 // Đăng ký MediatR xử lý Command & Query
 builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(UserLoginCommand).Assembly));
 
-// Đăng ký các dịch vụ cốt lõi (PasswordHasher, JwtService, EmailService)
+// Đăng ký các dịch vụ cốt lõi (PasswordHasher, JwtService, EmailService, PdfService)
 builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("EmailSettings"));
 builder.Services.AddScoped<IEmailService, EmailService>();
+builder.Services.AddScoped<IPdfService, QuestPdfService>();
 builder.Services.AddScoped<IBcryptPasswordHasher, PasswordHasher>();
 builder.Services.AddScoped<IJwtService, JwtService>();
 builder.Services.AddLocalization();
@@ -160,13 +162,25 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IContextAccessor, HttpContextAccessorWrapper>();
 builder.Services.AddScoped<Func<IContextAccessor>>(sp => () => sp.GetRequiredService<IContextAccessor>());
 
-// Đăng ký Cache Service (Hỗ trợ cả Redis và In-Memory)
-builder.Services.AddScoped<ICacheService, RedisCacheService>();
-builder.Services.AddStackExchangeRedisCache(options =>
+// Đăng ký Cache Service linh hoạt theo cấu hình AppSettings:CacheProvider ("InMemory" hoặc "Redis")
+var cacheProvider = builder.Configuration["AppSettings:CacheProvider"] ?? "InMemory";
+if (string.Equals(cacheProvider, "Redis", StringComparison.OrdinalIgnoreCase))
 {
-    options.Configuration = builder.Configuration.GetConnectionString("Redis") ?? "localhost:6379";
-    options.InstanceName = "VnuaCare_";
-});
+    builder.Services.AddStackExchangeRedisCache(options =>
+    {
+        options.Configuration =
+            builder.Configuration["RedisSettings:Configuration"]
+            ?? builder.Configuration.GetConnectionString("Redis")
+            ?? "localhost:6379";
+        options.InstanceName = builder.Configuration["RedisSettings:InstanceName"] ?? "VnuaCare_";
+    });
+    builder.Services.AddScoped<ICacheService, RedisCacheService>();
+}
+else
+{
+    // Mặc định dùng InMemoryCacheService (Singleton) để bộ nhớ đệm RAM hoạt động ngay cả khi chưa bật dịch vụ Redis local
+    builder.Services.AddSingleton<ICacheService, InMemoryCacheService>();
+}
 
 var app = builder.Build();
 

@@ -64,6 +64,18 @@ public class ApiControllerBase : ControllerBase
                 duration: stopwatch.ElapsedMilliseconds
             ));
         }
+        catch (UnauthorizedAccessException ex)
+        {
+            stopwatch.Stop();
+            // Trả về HTTP 403 Forbidden khi người dùng không đủ quyền truy cập hoặc vi phạm sở hữu dữ liệu (IDOR)
+            return StatusCode(StatusCodes.Status403Forbidden, new ApiResponse<object>(
+                data: null,
+                message: ex.Message,
+                statusCode: 403,
+                traceId: HttpContext.TraceIdentifier,
+                duration: stopwatch.ElapsedMilliseconds
+            ));
+        }
         catch (Exception ex)
         {
             stopwatch.Stop();
@@ -101,6 +113,17 @@ public class ApiControllerBase : ControllerBase
                 data: null,
                 message: "Success",
                 statusCode: 200,
+                traceId: HttpContext.TraceIdentifier,
+                duration: stopwatch.ElapsedMilliseconds));
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            stopwatch.Stop();
+            // Trả về HTTP 403 Forbidden khi không có quyền thực thi thao tác
+            return StatusCode(StatusCodes.Status403Forbidden, new ApiResponse<object>(
+                data: null,
+                message: ex.Message,
+                statusCode: 403,
                 traceId: HttpContext.TraceIdentifier,
                 duration: stopwatch.ElapsedMilliseconds));
         }

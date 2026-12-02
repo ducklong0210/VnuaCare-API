@@ -7,6 +7,8 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using VnuaCare.Business.Business.Services;
 using VnuaCare.Data.Systems.DataContext;
+using VnuaCare.Shared.ContextAccessor;
+using VnuaCare.Shared.Enums;
 
 namespace VnuaCare.Business.Business.Staffs.StaffQueries;
 
@@ -29,15 +31,22 @@ public class GetComboxStaffQuery : IRequest<List<StaffSelectModel>>
     {
         private readonly VnuaCareReadDataContext _dataContext;    // DbContext Đọc để tối ưu hiệu năng
         private readonly ICacheService _cacheService;            // Dịch vụ Cache
+        private readonly IContextAccessor _contextAccessor;      // Dịch vụ lấy vai trò người dùng đang đăng nhập
 
-        public Handler(VnuaCareReadDataContext dataContext, ICacheService cacheService)
+        public Handler(VnuaCareReadDataContext dataContext, ICacheService cacheService, Func<IContextAccessor> contextAccessor)
         {
             _dataContext = dataContext;
             _cacheService = cacheService;
+            _contextAccessor = contextAccessor();
         }
 
         public async Task<List<StaffSelectModel>> Handle(GetComboxStaffQuery request, CancellationToken cancellationToken)
         {
+            // Bảo mật: Tài khoản Cán bộ (STAFF) không được phép tra cứu danh sách thông tin cá nhân của các cán bộ khác
+            if (_contextAccessor.Role == Role.STAFF.ToString())
+            {
+                throw new UnauthorizedAccessException("Bạn không có quyền xem danh sách cán bộ toàn trường.");
+            }
             // Xây dựng cache key theo phòng ban hoặc key mặc định
             string cacheKey = request.DepartmentId.HasValue && request.DepartmentId.Value > 0
                 ? StaffConstant.BuildCacheKey($"department-{request.DepartmentId.Value}")

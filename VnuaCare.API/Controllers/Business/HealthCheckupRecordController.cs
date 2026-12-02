@@ -127,6 +127,32 @@ public class HealthCheckupRecordController : ApiControllerBase
     }
 
     /// <summary>
+    /// Xuất Phiếu kết quả khám sức khỏe định kỳ định dạng PDF chuẩn A4 (đủ cả 5 phân hệ chuyên môn)
+    /// </summary>
+    /// <param name="id">ID hồ sơ khám sức khỏe</param>
+    /// <returns>Tệp nhị phân application/pdf tải trực tiếp về máy</returns>
+    [HttpGet, Route("{id}/export-pdf")]
+    [Produces("application/pdf")]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ExportPdf([FromRoute] int id)
+    {
+        try
+        {
+            var exported = await _mediator.Send(new ExportHealthCheckupPdfQuery(id));
+            Response.Headers.Append("Access-Control-Expose-Headers", "Content-Disposition");
+            return File(exported.Content, "application/pdf", exported.FileName);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { statusCode = 403, message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { statusCode = 400, message = ex.Message });
+        }
+    }
+
+    /// <summary>
     /// Lấy thông tin chi tiết hồ sơ khám sức khỏe theo ID
     /// </summary>
     /// <param name="id">ID hồ sơ khám sức khỏe</param>
