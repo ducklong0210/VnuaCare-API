@@ -1,0 +1,133 @@
+services:
+  # --------------------------------------------------------------------------
+  # 1. Microsoft SQL Server 2022 (Lưu dữ liệu bền vững trong volume)
+  # --------------------------------------------------------------------------
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    platform: linux/amd64
+    container_name: vnuacare-sqlserver
+    restart: unless-stopped
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: "Express"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?Vui long dien MSSQL_SA_PASSWORD trong file .env}"
+      TZ: "Asia/Ho_Chi_Minh"
+    ports:
+      # Chỉ mở về localhost của VPS cho an toàn (đổi thành "${SQL_PORT:-1433}:1433" nếu muốn nối từ ngoài)
+      - "127.0.0.1:${SQL_PORT:-1433}:1433"
+    volumes:
+      - vnuacare_sqlserver_data:/var/opt/mssql
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q \"SELECT 1\" || exit 1",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+    networks:
+      - vnuacare-net
+
+  # --------------------------------------------------------------------------
+  # 2. Tự động khởi tạo Database & 25 bảng + dữ liệu mẫu (chỉ chạy 1 lần đầu)
+  # --------------------------------------------------------------------------
+  sqlserver-init:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    platform: linux/amd64
+    container_name: vnuacare-sqlserver-init
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    environment:
+      DB_HOST: "sqlserver"
+      DB_NAME: "${DB_NAME:-VnuaCareDB}"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?Vui long dien MSSQL_SA_PASSWORD trong file .env}"
+    volumes:
+      - ./docker/db-init:/init:ro
+    entrypoint: ["/bin/bash", "/init/init-db.sh"]
+    restart: "no"
+    networks:
+      - vnuacare-net
+
+  # --------------------------------------------------------------------------
+  # 3. Backend VnuaCare-API (.NET 11)
+  # --------------------------------------------------------------------------
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: vnuacare-api
+    restart: unless-stopped
+    depends_on:
+      sqlserver-init:
+        condition: service_completed_successfully
+    environment:
+      ASPNETCORE_ENVIRONMENT: "Production"
+      ASPNETCORE_HTTP_PORTS: "5049"
+      TZ: "Asia/Ho_Chi_Minh"
+      AllowedHosts: "*"
+      ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=${DB_NAME:-VnuaCareDB};User Id=sa;Password=${MSSQL_SA_PASSWORD};MultipleActiveResultSets=true;TrustServerCertificate=True"
+      JwtSettings__Secret: "${JWT_SECRET:-VnuaCareHealthSecretKey2026SuperSecureKeyChangeMe123456!}"
+      JwtSettings__Issuer: "${JWT_ISSUER:-VnuaCare}"
+      JwtSettings__Audience: "${JWT_AUDIENCE:-VnuaCareClient}"
+      JwtSettings__AccessTokenExpirationMinutes: "${JWT_EXPIRATION_MINUTES:-120}"
+      CorsSettings__AllowedOrigins__0: "${CORS_ORIGIN_1:-https://vnuacare.online}"
+      CorsSettings__AllowedOrigins__1: "${CORS_ORIGIN_2:-https://www.vnuacare.online}"
+      CorsSettings__AllowedOrigins__2: "${CORS_ORIGIN_3:-http://localhost:8080}"
+      EmailSettings__SmtpServer: "${SMTP_SERVER:-smtp.gmail.com}"
+      EmailSettings__SmtpPort: "${SMTP_PORT:-587}"
+      EmailSettings__SmtpUser: "${SMTP_USER:-}"
+      EmailSettings__SmtpPass: "${SMTP_PASS:-}"
+      EmailSettings__SenderName: "${SMTP_SENDER_NAME:-Hệ thống VnuaCare - Trạm Y tế VNUA}"
+      EmailSettings__SenderEmail: "${SMTP_SENDER_EMAIL:-}"
+      EmailSettings__EnableSsl: "${SMTP_ENABLE_SSL:-true}"
+    ports:
+      - "${API_PORT:-5049}:5049"
+    networks:
+      - vnuacare-net
+
+  # --------------------------------------------------------------------------
+  # 4. Frontend VnuaCare-UI (React 19 + Vite 8 + Nginx tự proxy /api -> api:5049)
+  #    Yêu cầu thư mục VnuaCare-UI nằm cùng cấp với VnuaCare-API (../VnuaCare-UI)
+  # --------------------------------------------------------------------------
+  ui:
+    build:
+      context: ../VnuaCare-UI
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: "${VITE_API_BASE_URL:-}"
+    container_name: vnuacare-ui
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "${UI_PORT:-8080}:80"
+    networks:
+      - vnuacare-net
+
+  # --------------------------------------------------------------------------
+  # 5. Cloudflare Tunnel (Tùy chọn: chạy bằng `docker compose --profile tunnel up -d`)
+  #    Trong Cloudflare Tunnel Public Hostname:
+  #      - vnuacare.online     -> HTTP -> http://ui:80
+  #      - api.vnuacare.online -> HTTP -> http://api:5049
+  # --------------------------------------------------------------------------
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: vnuacare-cloudflared
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --protocol http2 run --token ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on:
+      - api
+      - ui
+    networks:
+      - vnuacare-net
+
+volumes:
+  vnuacare_sqlserver_data:
+
+networks:
+  vnuacare-net:
+    driver: bridge

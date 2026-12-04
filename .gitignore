@@ -147,3 +147,8 @@ ServiceFabricBackup/
 
 # Documentation
 docs/
+
+# Secrets & Environment files (KHÔNG push mật khẩu/token lên GitHub)
+.env
+.env.local
+VnuaCare.API/appsettings.json

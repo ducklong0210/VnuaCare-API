@@ -1,0 +1,16 @@
+**/.git
+**/.gitignore
+**/.vs
+**/.vscode
+**/.idea
+**/.DS_Store
+**/bin
+**/obj
+**/logs
+docs/
+docker/
+docker-compose*.yml
+.env
+.env.*
+VnuaCare.API/appsettings.json
+*.md
