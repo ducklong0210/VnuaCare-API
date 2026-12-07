@@ -58,6 +58,32 @@ public class RedisCacheService : ICacheService
         return options;
     }
 
+    /// <summary>
+    /// Đọc trực tiếp giá trị từ Redis theo khóa (chỉ đọc, không ghi đè "null" vào Redis nếu không tìm thấy)
+    /// </summary>
+    public async Task<TItem?> GetAsync<TItem>(string key)
+    {
+        if (!IsCacheEnabled)
+        {
+            return default;
+        }
+
+        try
+        {
+            var itemString = await _distributedCache.GetStringAsync(key);
+            if (string.IsNullOrEmpty(itemString))
+            {
+                return default;
+            }
+            return JsonSerializer.Deserialize<TItem>(itemString);
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"[RedisCache] Lỗi khi đọc khóa '{key}': {ex.Message}");
+            return default;
+        }
+    }
+
     public async Task<TItem> GetOrCreate<TItem>(string key, Func<Task<TItem>> createItem,
         DistributedCacheEntryOptions? options = null)
     {

@@ -31,6 +31,9 @@ public class HealthCheckupDocument : IDocument
     private const string WarningBg = "#FFFBEB";
     private const string NormalGreen = "#047857";
 
+    // Tự động chọn phông chữ hỗ trợ đầy đủ tiếng Việt theo hệ điều hành (DejaVu Sans trên Linux, Arial trên Windows)
+    private static readonly string DefaultFontFamily = OperatingSystem.IsLinux() ? "DejaVu Sans" : "Arial";
+
     public HealthCheckupDocument(HealthCheckupPdfModel model)
     {
         _model = model;
@@ -50,7 +53,7 @@ public class HealthCheckupDocument : IDocument
             page.MarginVertical(1.4f, Unit.Centimetre);
             page.MarginHorizontal(1.4f, Unit.Centimetre);
             page.PageColor(Colors.White);
-            page.DefaultTextStyle(x => x.FontFamily("Arial").FontSize(9.5f).FontColor(SlateDark));
+            page.DefaultTextStyle(x => x.FontFamily(DefaultFontFamily).FontSize(9.5f).FontColor(SlateDark));
 
             page.Header().Element(ComposeHeader);
             page.Content().PaddingVertical(10).Element(ComposeContent);

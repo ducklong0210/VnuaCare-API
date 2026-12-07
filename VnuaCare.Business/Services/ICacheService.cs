@@ -27,6 +27,11 @@ public record CacheStatusModel
 public interface ICacheService
 {
     /// <summary>
+    /// Đọc trực tiếp dữ liệu từ cache theo khóa (chỉ đọc, không tự ghi giá trị mặc định nếu không tìm thấy)
+    /// </summary>
+    Task<TItem?> GetAsync<TItem>(string cacheKey);
+
+    /// <summary>
     /// Lấy dữ liệu từ cache hoặc tự động gọi hàm tạo mới bất đồng bộ nếu chưa có
     /// </summary>
     Task<TItem> GetOrCreate<TItem>(string cacheKey, Func<Task<TItem>> createItemFunc,

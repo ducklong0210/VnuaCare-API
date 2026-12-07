@@ -55,10 +55,10 @@ public class ForgotPasswordCommand : IRequest<string>
                 return confirmation;
             }
 
-            // Match the mobile resend interval; do not replace a usable OTP during the cooldown.
+            // Kiểm tra thời gian chờ gửi lại OTP (60 giây) bằng GetAsync chỉ đọc để không ghi giá trị null rác vào Cache
             string cooldownKey = $"pwd-reset-cooldown-{user.UserId}";
-            var cooldown = await _cacheService.GetOrCreate<string?>(cooldownKey, () => Task.FromResult<string?>(null));
-            if (cooldown != null) return confirmation;
+            var cooldown = await _cacheService.GetAsync<string>(cooldownKey);
+            if (!string.IsNullOrEmpty(cooldown)) return confirmation;
             await _cacheService.Set(cooldownKey, "1", new DistributedCacheEntryOptions
             {
                 AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(60)
@@ -98,9 +98,10 @@ public class ForgotPasswordCommand : IRequest<string>
   </div>
 </div>";
 
+                // Ghi đúng referenceType = "ForgotPassword" để khớp bộ lọc Nhật ký Email trên giao diện
                 await _emailService.SendEmailAsync(email, "VnuaCare - Mã xác thực đặt lại mật khẩu",
                     resetHtmlBody,
-                    "PasswordReset", user.UserId);
+                    "ForgotPassword", user.UserId);
             }
             catch
             {
@@ -159,9 +160,9 @@ public class ResetPasswordWithTokenCommand : IRequest<Unit>
                 throw new ArgumentException("Mật khẩu mới phải có tối thiểu 6 ký tự.");
             }
 
-            // Kiểm tra mã OTP trong cache
+            // Kiểm tra mã OTP trong cache bằng GetAsync chỉ đọc (tránh ghi giá trị null vào Redis khi sai email/OTP)
             string cacheKey = $"pwd-reset-{email}";
-            var cachedOtp = await _cacheService.GetOrCreate<string?>(cacheKey, () => Task.FromResult<string?>(null));
+            var cachedOtp = await _cacheService.GetAsync<string>(cacheKey);
 
             if (string.IsNullOrEmpty(cachedOtp) || cachedOtp != model.TokenOrOtp.Trim())
             {

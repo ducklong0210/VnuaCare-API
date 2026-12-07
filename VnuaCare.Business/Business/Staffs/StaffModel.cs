@@ -112,11 +112,20 @@ public record DepartmentSelectModel
 }
 
 /// <summary>
+/// DTO từng dòng cán bộ khi nhập hàng loạt từ Excel (không bắt buộc UserId sẵn, tự tạo tài khoản mới)
+/// </summary>
+public record ImportStaffItemModel : StaffBaseModel
+{
+    public string? Username { get; init; }  // Tên đăng nhập tùy chọn (bỏ trống sẽ tự sinh theo mã cán bộ)
+    public string? Password { get; init; }  // Mật khẩu khởi tạo tùy chọn (bỏ trống dùng mật khẩu mặc định hệ thống)
+}
+
+/// <summary>
 /// DTO danh sách cán bộ nhập hàng loạt
 /// </summary>
 public record ImportStaffBatchModel
 {
-    public List<CreateStaffModel> Staffs { get; init; } = new();
+    public List<ImportStaffItemModel> Staffs { get; init; } = new();
 }
 
 /// <summary>

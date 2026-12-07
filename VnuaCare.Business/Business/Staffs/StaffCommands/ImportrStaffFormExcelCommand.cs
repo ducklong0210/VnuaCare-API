@@ -1,6 +1,8 @@
 /**
- * Nghiệp vụ Import danh sách Cán bộ hàng loạt (ImportrStaffFormExcelCommand)
- * Hỗ trợ tạo đồng thời tài khoản đăng nhập và hồ sơ cán bộ Học viện Nông nghiệp
+ * Nghiệp vụ Import danh sách Cán bộ hàng loạt từ Excel (ImportrStaffFormExcelCommand):
+ * Kiểm tra phân quyền Quản trị viên, xác thực dữ liệu từng dòng (Họ tên, Mã CB, Email, Khoa/Phòng, chống trùng lặp),
+ * tự sinh tên đăng nhập & băm mật khẩu BCrypt, tạo đồng thời tài khoản VcUsers + hồ sơ VcStaffs trong giao dịch (Transaction)
+ * để đảm bảo toàn vẹn dữ liệu, cuối cùng làm mới Cache và trả báo cáo kết quả chi tiết.
  */
 
 using MediatR;
@@ -17,8 +19,13 @@ using VnuaCare.Shared.Utils;
 
 namespace VnuaCare.Business.Business.Staffs.StaffCommands;
 
+/// <summary>
+/// Lệnh nhập hàng loạt hồ sơ cán bộ từ danh sách Excel (tự động cấp tài khoản đăng nhập vai trò STAFF)
+/// </summary>
 public class ImportrStaffFormExcelCommand : IRequest<ImportStaffResultModel>
 {
+    private const string DefaultImportPassword = "Vnua@123456"; // Mật khẩu mặc định nếu tệp Excel không chỉ định riêng
+
     public ImportStaffBatchModel Model { get; }
 
     public ImportrStaffFormExcelCommand(ImportStaffBatchModel model)
@@ -28,10 +35,10 @@ public class ImportrStaffFormExcelCommand : IRequest<ImportStaffResultModel>
 
     public class Handler : IRequestHandler<ImportrStaffFormExcelCommand, ImportStaffResultModel>
     {
-        private readonly VnuaCareDataContext _dataContext;
-        private readonly ICacheService _cacheService;
-        private readonly IContextAccessor _contextAccessor;
-        private readonly IBcryptPasswordHasher _passwordHasher;
+        private readonly VnuaCareDataContext _dataContext;          // DbContext kết nối CSDL để ghi User & Staff
+        private readonly ICacheService _cacheService;              // Dịch vụ quản lý và xóa bộ nhớ đệm (Cache)
+        private readonly IContextAccessor _contextAccessor;        // Dịch vụ lấy vai trò người dùng đang đăng nhập
+        private readonly IBcryptPasswordHasher _passwordHasher;    // Dịch vụ băm mật khẩu BCrypt an toàn
 
         public Handler(
             VnuaCareDataContext dataContext,
@@ -45,11 +52,15 @@ public class ImportrStaffFormExcelCommand : IRequest<ImportStaffResultModel>
             _passwordHasher = passwordHasher;
         }
 
+        /// <summary>
+        /// Xử lý nhập từng dòng cán bộ trong danh sách: kiểm tra hợp lệ, kiểm tra trùng lặp và lưu trong Transaction
+        /// </summary>
         public async Task<ImportStaffResultModel> Handle(ImportrStaffFormExcelCommand request, CancellationToken cancellationToken)
         {
             var result = new ImportStaffResultModel();
 
-            #region 1. Phân quyền
+            #region Phân quyền
+            // Chỉ SUPER_ADMIN hoặc HEALTH_ADMIN mới được phép nhập danh sách cán bộ hàng loạt
             var currentUserRole = _contextAccessor.Role;
             if (currentUserRole != Role.SUPER_ADMIN.ToString() && currentUserRole != Role.HEALTH_ADMIN.ToString())
             {
@@ -69,7 +80,7 @@ public class ImportrStaffFormExcelCommand : IRequest<ImportStaffResultModel>
                 index++;
                 try
                 {
-                    #region Kiểm tra dữ liệu
+                    #region Kiểm tra tính hợp lệ và trùng lặp từng dòng
                     if (string.IsNullOrWhiteSpace(staff.FullName))
                     {
                         result.TotalFailed++;
@@ -83,17 +94,18 @@ public class ImportrStaffFormExcelCommand : IRequest<ImportStaffResultModel>
                         result.Errors.Add($"Dòng {index}: Mã cán bộ không được để trống.");
                         continue;
                     }
-                    
 
-                    if (string.IsNullOrWhiteSpace(staff.Email) || !ValidationUtils.IsEmail(staff.Email.Trim()))
+                    var normalizedCode = staff.StaffCode.Trim().ToUpperInvariant();
+                    var normalizedEmail = staff.Email?.Trim().ToLowerInvariant() ?? string.Empty;
+
+                    if (string.IsNullOrWhiteSpace(normalizedEmail) || !ValidationUtils.IsEmail(normalizedEmail))
                     {
                         result.TotalFailed++;
                         result.Errors.Add($"Dòng {index} ({staff.FullName}): Email không hợp lệ.");
                         continue;
                     }
 
-                 
-                    // Kiểm tra phòng ban
+                    // Kiểm tra Khoa/Phòng ban có tồn tại trong hệ thống hay không
                     var deptExists = await _dataContext.VcDepartments
                         .AnyAsync(d => d.DepartmentId == staff.DepartmentId, cancellationToken);
                     if (!deptExists)
@@ -103,47 +115,89 @@ public class ImportrStaffFormExcelCommand : IRequest<ImportStaffResultModel>
                         continue;
                     }
 
-                    // Kiểm tra trùng lặp
+                    // Kiểm tra trùng mã cán bộ
                     var codeExists = await _dataContext.VcStaffs
-                        .AnyAsync(s => s.EmployeeCode == staff.StaffCode.Trim(), cancellationToken);
+                        .AnyAsync(s => s.EmployeeCode.ToUpper() == normalizedCode, cancellationToken);
                     if (codeExists)
                     {
                         result.TotalFailed++;
-                        result.Errors.Add($"Dòng {index} ({staff.FullName}): Mã cán bộ '{staff.StaffCode}' đã tồn tại.");
+                        result.Errors.Add($"Dòng {index} ({staff.FullName}): Mã cán bộ '{normalizedCode}' đã tồn tại.");
+                        continue;
+                    }
+
+                    // Tự sinh tên đăng nhập (ưu tiên cột Username nếu có, mặc định lấy theo mã cán bộ viết thường)
+                    var username = string.IsNullOrWhiteSpace(staff.Username)
+                        ? normalizedCode.ToLowerInvariant()
+                        : staff.Username.Trim().ToLowerInvariant();
+
+                    // Kiểm tra trùng tên đăng nhập trên bảng vc_users
+                    var usernameExists = await _dataContext.VcUsers
+                        .AnyAsync(u => u.Username.ToLower() == username, cancellationToken);
+                    if (usernameExists)
+                    {
+                        result.TotalFailed++;
+                        result.Errors.Add($"Dòng {index} ({staff.FullName}): Tên đăng nhập '{username}' đã tồn tại.");
+                        continue;
+                    }
+
+                    // Kiểm tra trùng địa chỉ Email trên bảng vc_users
+                    var emailExists = await _dataContext.VcUsers
+                        .AnyAsync(u => u.Email != null && u.Email.ToLower() == normalizedEmail, cancellationToken);
+                    if (emailExists)
+                    {
+                        result.TotalFailed++;
+                        result.Errors.Add($"Dòng {index} ({staff.FullName}): Email '{normalizedEmail}' đã tồn tại.");
                         continue;
                     }
                     #endregion
 
-                    #region Tạo User và Staff
-                    var user = new VcUsers
-                    {
-                        FullName = staff.FullName.Trim(),
-                        Email = staff.Email.Trim(),
-                        Role = Role.STAFF.ToString(),
-                        IsActive = true,
-                        CreatedAt = DateTime.Now,
-                        UpdatedAt = DateTime.Now
-                    };
-                    await _dataContext.VcUsers.AddAsync(user, cancellationToken);
-                    await _dataContext.SaveChangesAsync(cancellationToken);
+                    #region Tạo đồng thời VcUsers và VcStaffs trong giao dịch (Transaction)
+                    var rawPassword = string.IsNullOrWhiteSpace(staff.Password)
+                        ? DefaultImportPassword
+                        : staff.Password.Trim();
 
-                    var staffEntity = new VcStaffs
+                    await using var transaction = await _dataContext.Database.BeginTransactionAsync(cancellationToken);
+                    try
                     {
-                        UserId = user.UserId,
-                        EmployeeCode = staff.StaffCode.Trim().ToUpper(),
-                        Gender = staff.Gender,
-                        DateOfBirth = staff.DateOfBirth ?? DateTime.Now,
-                        DepartmentId = staff.DepartmentId,
-                        JobTitle = staff.JobTitle,
-                        AcademicTitle = staff.AcademicTitle,
-                        PhoneNumber = staff.PhoneNumber,
-                        Address = staff.Adrress,
-                        AvatarUrl = staff.AvatarUrl
-                    };
-                    await _dataContext.VcStaffs.AddAsync(staffEntity, cancellationToken);
-                    await _dataContext.SaveChangesAsync(cancellationToken);
+                        var user = new VcUsers
+                        {
+                            Username = username,
+                            Password = _passwordHasher.HashPassword(rawPassword),
+                            FullName = staff.FullName.Trim(),
+                            Email = normalizedEmail,
+                            Role = Role.STAFF.ToString(),
+                            IsActive = true,
+                            CreatedAt = DateTime.Now,
+                            UpdatedAt = DateTime.Now
+                        };
+                        await _dataContext.VcUsers.AddAsync(user, cancellationToken);
+                        await _dataContext.SaveChangesAsync(cancellationToken);
 
-                    result.TotalSuccess++;
+                        var staffEntity = new VcStaffs
+                        {
+                            UserId = user.UserId,
+                            EmployeeCode = normalizedCode,
+                            Gender = string.IsNullOrWhiteSpace(staff.Gender) ? "NAM" : staff.Gender.Trim(),
+                            DateOfBirth = staff.DateOfBirth ?? new DateTime(1990, 1, 1),
+                            DepartmentId = staff.DepartmentId,
+                            JobTitle = staff.JobTitle?.Trim(),
+                            AcademicTitle = staff.AcademicTitle?.Trim(),
+                            PhoneNumber = staff.PhoneNumber?.Trim(),
+                            Address = staff.Adrress?.Trim(),
+                            AvatarUrl = staff.AvatarUrl?.Trim()
+                        };
+                        await _dataContext.VcStaffs.AddAsync(staffEntity, cancellationToken);
+                        await _dataContext.SaveChangesAsync(cancellationToken);
+
+                        await transaction.CommitAsync(cancellationToken);
+                        result.TotalSuccess++;
+                    }
+                    catch
+                    {
+                        // Hoàn tác nếu lỗi khi tạo hồ sơ cán bộ để không để lại bản ghi tài khoản mồ côi
+                        await transaction.RollbackAsync(cancellationToken);
+                        throw;
+                    }
                     #endregion
                 }
                 catch (Exception ex)
@@ -154,7 +208,7 @@ public class ImportrStaffFormExcelCommand : IRequest<ImportStaffResultModel>
                 }
             }
 
-            #region Xóa cache
+            #region Xóa Cache
             _cacheService.Remove(StaffConstant.BuildCacheKey());
             _cacheService.Remove(UserConstant.BuildCacheKey());
             _cacheService.Remove(VnuaCareCacheConstant.LIST_SELECT);

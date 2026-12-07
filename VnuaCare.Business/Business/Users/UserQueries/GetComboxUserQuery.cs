@@ -7,6 +7,8 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using VnuaCare.Business.Business.Services;
 using VnuaCare.Data.Systems.DataContext;
+using VnuaCare.Shared.ContextAccessor;
+using VnuaCare.Shared.Enums;
 
 namespace VnuaCare.Business.Business.Users.UserQueries;
 
@@ -35,15 +37,24 @@ public class GetComboxUserQuery : IRequest<List<UserSelectModel>>
     {
         private readonly VnuaCareReadDataContext _dataContext;    // DbContext Đọc để tối ưu hiệu năng
         private readonly ICacheService _cacheService;            // Dịch vụ Cache
+        private readonly IContextAccessor _contextAccessor;      // Dịch vụ lấy vai trò người dùng đang đăng nhập
 
-        public Handler(VnuaCareReadDataContext dataContext, ICacheService cacheService)
+        public Handler(VnuaCareReadDataContext dataContext, ICacheService cacheService, Func<IContextAccessor> contextAccessor)
         {
             _dataContext = dataContext;
             _cacheService = cacheService;
+            _contextAccessor = contextAccessor();
         }
 
         public async Task<List<UserSelectModel>> Handle(GetComboxUserQuery request, CancellationToken cancellationToken)
         {
+            // Phân quyền: Chỉ Quản trị hệ thống (SUPER_ADMIN) hoặc Quản trị y tế (HEALTH_ADMIN) mới được xem danh mục tài khoản
+            var currentUserRole = _contextAccessor.Role;
+            if (currentUserRole != VnuaCare.Shared.Enums.Role.SUPER_ADMIN.ToString() &&
+                currentUserRole != VnuaCare.Shared.Enums.Role.HEALTH_ADMIN.ToString())
+            {
+                throw new UnauthorizedAccessException("Bạn không có quyền xem danh sách tài khoản hệ thống.");
+            }
             string cacheKey = UserConstant.BuildCacheKey(
                 $"role-{(string.IsNullOrWhiteSpace(request.Role) ? "all" : request.Role.Trim())}-active-{(request.IsActive.HasValue ? request.IsActive.Value.ToString() : "all")}");
 

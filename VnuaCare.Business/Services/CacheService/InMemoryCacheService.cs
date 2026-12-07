@@ -61,6 +61,24 @@ public class InMemoryCacheService : ICacheService
         return options;
     }
 
+    /// <summary>
+    /// Đọc trực tiếp giá trị từ bộ nhớ đệm RAM (chỉ đọc, trả về default nếu chưa có khóa)
+    /// </summary>
+    public Task<TItem?> GetAsync<TItem>(string key)
+    {
+        if (!IsCacheEnabled)
+        {
+            return Task.FromResult<TItem?>(default);
+        }
+
+        if (_cache.TryGetValue(key, out TItem? cacheEntry))
+        {
+            return Task.FromResult<TItem?>(cacheEntry);
+        }
+
+        return Task.FromResult<TItem?>(default);
+    }
+
     public async Task<TItem> GetOrCreate<TItem>(string key, Func<Task<TItem>> createItem,
         DistributedCacheEntryOptions? options = null)
     {
