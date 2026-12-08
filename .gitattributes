@@ -1,0 +1,2 @@
+# Đảm bảo toàn bộ script Shell chạy trong container Linux luôn giữ chuẩn xuống dòng LF
+*.sh text eol=lf

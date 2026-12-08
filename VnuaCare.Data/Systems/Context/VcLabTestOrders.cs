@@ -27,7 +27,7 @@ public class VcLabTestOrders
     public string? SampleBarcode { get; set; } // Mã vạch dán trên ống mẫu bệnh phẩm (mặc định kế thừa mã SID của hồ sơ)
 
     [Required]
-    [Column("sample_type", TypeName = "varchar(30)")]
+    [Column("sample_type", TypeName = "nvarchar(50)")]
     public string SampleType { get; set; } = string.Empty; // Loại mẫu bệnh phẩm xét nghiệm (VD: MÁU, NƯỚC TIỂU, KHÁC)
 
     [Column("collected_at", TypeName = "datetime2")]
