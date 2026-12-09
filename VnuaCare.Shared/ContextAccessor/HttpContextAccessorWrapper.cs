@@ -76,4 +76,57 @@ public class HttpContextAccessorWrapper : IContextAccessor
     /// Ngôn ngữ yêu cầu của Client lấy từ Header 'Accept-Language' (Mặc định là 'vi-VN')
     /// </summary>
     public string Language => _httpContextAccessor.HttpContext?.Request.Headers["Accept-Language"].ToString() ?? "vi-VN";
+
+    /// <summary>
+    /// Trích xuất địa chỉ IP thực của máy khách (ưu tiên header Cloudflare CF-Connecting-IP, X-Forwarded-For rồi đến RemoteIpAddress)
+    /// </summary>
+    public string? IpAddress
+    {
+        get
+        {
+            var httpContext = _httpContextAccessor.HttpContext;
+            if (httpContext == null)
+            {
+                return null;
+            }
+
+            // 1. Ưu tiên IP gốc do Cloudflare Tunnel / Cloudflare Proxy truyền vào
+            var cfIp = httpContext.Request.Headers["CF-Connecting-IP"].FirstOrDefault();
+            if (!string.IsNullOrWhiteSpace(cfIp))
+            {
+                return NormalizeIp(cfIp);
+            }
+
+            // 2. Fallback sang X-Forwarded-For nếu đi qua Reverse Proxy (lấy IP đầu tiên trong chuỗi)
+            var forwardedFor = httpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault();
+            if (!string.IsNullOrWhiteSpace(forwardedFor))
+            {
+                var firstIp = forwardedFor.Split(',', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+                if (!string.IsNullOrWhiteSpace(firstIp))
+                {
+                    return NormalizeIp(firstIp);
+                }
+            }
+
+            // 3. Lấy IP kết nối trực tiếp từ tầng TCP
+            var remoteIp = httpContext.Connection.RemoteIpAddress;
+            if (remoteIp == null)
+            {
+                return null;
+            }
+
+            if (remoteIp.IsIPv4MappedToIPv6)
+            {
+                remoteIp = remoteIp.MapToIPv4();
+            }
+
+            return NormalizeIp(remoteIp.ToString());
+        }
+    }
+
+    private static string NormalizeIp(string rawIp)
+    {
+        var trimmed = rawIp.Trim();
+        return trimmed.Length > 45 ? trimmed[..45] : trimmed;
+    }
 }

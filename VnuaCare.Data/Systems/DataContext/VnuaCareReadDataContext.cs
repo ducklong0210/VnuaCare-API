@@ -31,6 +31,7 @@ public class VnuaCareReadDataContext : DbContext
     public DbSet<VcSpecialistExams> VcSpecialistExams { get; set; }            // Đọc bảng khám các chuyên khoa lâm sàng lẻ
     public DbSet<VcDiagnosticReports> VcDiagnosticReports { get; set; }        // Đọc bảng kết quả chẩn đoán hình ảnh
     public DbSet<VcEmailLogs> VcEmailLogs { get; set; }                        // Đọc bảng nhật ký gửi email thông báo
+    public DbSet<VcAuditLogs> VcAuditLogs { get; set; }                        // Đọc bảng nhật ký chỉnh sửa dữ liệu hệ thống (vc_audit_logs)
     public DbSet<VcLabIndicatorCatalog> VcLabIndicatorCatalog { get; set; }    // Đọc danh mục chỉ số xét nghiệm
     public DbSet<VcLabTestOrders> VcLabTestOrders { get; set; }                // Đọc phiếu chỉ định xét nghiệm
     public DbSet<VcLabTestResults> VcLabTestResults { get; set; }              // Đọc kết quả chỉ số xét nghiệm

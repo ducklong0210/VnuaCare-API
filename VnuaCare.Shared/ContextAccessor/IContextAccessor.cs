@@ -36,4 +36,9 @@ public interface IContextAccessor
     /// Ngôn ngữ của giao diện (ví dụ: vi-VN, en-US)
     /// </summary>
     string Language { get; }
+
+    /// <summary>
+    /// Địa chỉ IP thực của máy khách gửi yêu cầu (hỗ trợ cả proxy / Cloudflare Tunnel)
+    /// </summary>
+    string? IpAddress { get; }
 }

@@ -11,6 +11,7 @@ using VnuaCare.Business.Business.Services;
 using VnuaCare.Business.Business.Services.CacheService;
 using VnuaCare.Business.Services;
 using VnuaCare.Data.Systems.DataContext;
+using VnuaCare.Data.Systems.Interceptors;
 using VnuaCare.Infrastructure.Pdf;
 using VnuaCare.Infrastructure.Services;
 using VnuaCare.Shared.Configurations;
@@ -77,9 +78,11 @@ builder.Services.AddSwaggerGen(c =>
     });
 });
 
-// Kết nối CSDL SQL Server qua Entity Framework Core
-builder.Services.AddDbContext<VnuaCareDataContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+// Kết nối CSDL SQL Server qua Entity Framework Core (gắn AuditLogSaveChangesInterceptor tự động ghi vc_audit_logs)
+builder.Services.AddScoped<AuditLogSaveChangesInterceptor>();
+builder.Services.AddDbContext<VnuaCareDataContext>((sp, options) =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"))
+           .AddInterceptors(sp.GetRequiredService<AuditLogSaveChangesInterceptor>()));
 builder.Services.AddDbContext<VnuaCareReadDataContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 

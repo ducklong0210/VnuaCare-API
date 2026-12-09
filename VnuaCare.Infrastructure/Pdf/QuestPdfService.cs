@@ -15,7 +15,7 @@ public class QuestPdfService : IPdfService
 {
     static QuestPdfService()
     {
-        // Khai báo giấy phép Community (miễn phí theo chuẩn QuestPDF cho dự án học thuật/doanh nghiệp nhỏ)
+        // Khai báo giấy phép Community
         QuestPDF.Settings.License = LicenseType.Community;
     }
 
