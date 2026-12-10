@@ -1,0 +1,1837 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VnuaCare-API — Phân Tích Cấu Trúc Mã Nguồn & Cơ Chế Hoạt Động</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --bg-elevated: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --bg-code: #0f172a;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #0f766e;
+      --primary-hover: #115e59;
+      --primary-soft: #ccfbf1;
+      --primary-text: #0f766e;
+      --accent: #0284c7;
+      --accent-soft: #e0f2fe;
+      --get-bg: #dcfce7; --get-fg: #166534;
+      --post-bg: #dbeafe; --post-fg: #1d4ed8;
+      --put-bg: #fef3c7; --put-fg: #92400e;
+      --del-bg: #fee2e2; --del-fg: #991b1b;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 14px rgba(15, 23, 42, 0.07);
+      --radius: 10px;
+      --sidebar-w: 272px;
+      --header-h: 60px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --bg-elevated: #111827;
+      --bg-subtle: #1e293b;
+      --bg-code: #020617;
+      --text: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --border: #1e293b;
+      --primary: #14b8a6;
+      --primary-hover: #2dd4bf;
+      --primary-soft: rgba(20, 184, 166, 0.16);
+      --primary-text: #5eead4;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.15);
+      --get-bg: rgba(34, 197, 94, 0.18); --get-fg: #86efac;
+      --post-bg: rgba(59, 130, 246, 0.18); --post-fg: #93c5fd;
+      --put-bg: rgba(245, 158, 11, 0.18); --put-fg: #fcd34d;
+      --del-bg: rgba(239, 68, 68, 0.18); --del-fg: #fca5a5;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      font-size: 14.5px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Layout */
+    .layout { display: flex; min-height: 100vh; }
+
+    .sidebar {
+      width: var(--sidebar-w);
+      background: var(--bg-elevated);
+      border-right: 1px solid var(--border);
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      display: flex;
+      flex-direction: column;
+      z-index: 40;
+      transition: transform 0.25s ease;
+    }
+
+    .sidebar-brand {
+      height: var(--header-h);
+      padding: 0 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 34px; height: 34px;
+      border-radius: 8px;
+      background: var(--primary);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 14px;
+      display: flex; align-items: center; justify-content: center;
+      letter-spacing: 0.5px;
+      flex-shrink: 0;
+    }
+
+    .brand-title { font-weight: 700; font-size: 15px; color: var(--text); line-height: 1.2; }
+    .brand-sub { font-size: 11.5px; color: var(--text-muted); }
+
+    .sidebar-nav {
+      padding: 16px 12px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .nav-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      padding: 12px 10px 6px;
+    }
+
+    .nav-btn {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      padding: 9px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 13.5px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 2px;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .nav-btn:hover { background: var(--bg-subtle); color: var(--text); }
+    .nav-btn.active { background: var(--primary-soft); color: var(--primary-text); font-weight: 600; }
+
+    .nav-pill {
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .nav-btn.active .nav-pill {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .sidebar-foot {
+      padding: 14px 18px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .main {
+      margin-left: var(--sidebar-w);
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .topbar {
+      height: var(--header-h);
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .topbar-left { display: flex; align-items: center; gap: 12px; }
+    .menu-toggle {
+      display: none;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .breadcrumb { font-size: 13px; color: var(--text-muted); }
+    .breadcrumb strong { color: var(--text); font-weight: 600; }
+
+    .topbar-right { display: flex; align-items: center; gap: 10px; }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text);
+      padding: 7px 13px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn:hover { background: var(--bg-subtle); }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .content {
+      padding: 28px 32px 60px;
+      max-width: 1220px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .section { display: none; animation: fadeIn 0.2s ease; }
+    .section.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Typography & Cards */
+    .page-header { margin-bottom: 24px; }
+    .kicker {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--primary-text);
+      background: var(--primary-soft);
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .page-header h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 8px; }
+    .page-header p { color: var(--text-secondary); max-width: 820px; font-size: 14.5px; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 14px;
+      margin-bottom: 26px;
+    }
+
+    .stat-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .stat-val { font-size: 28px; font-weight: 800; color: var(--primary-text); line-height: 1.1; }
+    .stat-lbl { font-size: 12.5px; color: var(--text-muted); margin-top: 6px; font-weight: 500; }
+
+    .card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 20px;
+    }
+
+    .card h2 { font-size: 17px; font-weight: 700; margin-bottom: 10px; }
+    .card h3 { font-size: 15px; font-weight: 700; margin: 16px 0 8px; }
+    .card p { color: var(--text-secondary); margin-bottom: 10px; }
+
+    /* Architecture Layer Diagram */
+    .layers-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .layer-stack { display: flex; flex-direction: column; gap: 10px; }
+    .layer-box {
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      background: var(--bg-elevated);
+      border-radius: 8px;
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .layer-box:hover { border-color: var(--primary); background: var(--bg-subtle); }
+    .layer-box.active {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      box-shadow: var(--shadow-sm);
+    }
+    .layer-name { font-weight: 700; font-size: 14.5px; color: var(--text); display: flex; justify-content: space-between; }
+    .layer-meta { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+
+    .layer-detail {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+
+    .tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 14px; }
+    .tag {
+      font-size: 12px;
+      font-family: var(--font-mono);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      padding: 3px 8px;
+      border-radius: 5px;
+      color: var(--text-secondary);
+    }
+
+    /* Interactive File Explorer */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+      align-items: center;
+    }
+
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip.active { background: var(--primary); border-color: var(--primary); color: #ffffff; }
+
+    .input-search {
+      padding: 8px 13px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--bg-elevated);
+      color: var(--text);
+      font-size: 13.5px;
+      min-width: 240px;
+      outline: none;
+    }
+    .input-search:focus { border-color: var(--primary); }
+
+    .explorer-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 1.15fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .tree-panel {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      max-height: 640px;
+      overflow-y: auto;
+    }
+
+    .tree-group { margin-bottom: 10px; }
+    .tree-folder {
+      width: 100%;
+      text-align: left;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 11px;
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .tree-children {
+      padding-left: 14px;
+      margin-top: 5px;
+      border-left: 1px dashed var(--border);
+      margin-left: 10px;
+    }
+    .tree-file {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      padding: 6px 10px;
+      border-radius: 5px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2px;
+    }
+    .tree-file:hover { background: var(--bg-subtle); color: var(--text); }
+    .tree-file.active { background: var(--primary-soft); color: var(--primary-text); font-weight: 700; }
+
+    .inspector-panel {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      position: sticky;
+      top: 78px;
+    }
+
+    .path-box {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      background: var(--bg-subtle);
+      padding: 8px 12px;
+      border-radius: 6px;
+      color: var(--text-secondary);
+      word-break: break-all;
+      margin: 10px 0 16px;
+      border: 1px solid var(--border);
+    }
+
+    /* Code Blocks */
+    .code-wrap { position: relative; margin: 12px 0; }
+    pre {
+      background: var(--bg-code);
+      color: #e2e8f0;
+      padding: 16px 18px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.55;
+      border: 1px solid #1e293b;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 8px; right: 8px;
+      background: #1e293b;
+      color: #cbd5e1;
+      border: 1px solid #334155;
+      border-radius: 5px;
+      padding: 4px 9px;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: #334155; color: #ffffff; }
+
+    /* Stepper Workflow */
+    .flow-tabs { display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+    .stepper-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+      padding: 12px 16px;
+      background: var(--bg-subtle);
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .step-dots { display: flex; gap: 6px; flex-wrap: wrap; }
+    .step-dot {
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      font-weight: 700;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .step-dot.active { background: var(--primary); border-color: var(--primary); color: #ffffff; }
+
+    .step-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .info-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin: 14px 0;
+    }
+    .info-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+    .info-box-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--primary-text);
+      margin-bottom: 6px;
+      letter-spacing: 0.04em;
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-elevated); }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { padding: 11px 14px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: var(--bg-subtle); font-weight: 700; font-size: 12px; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.04em; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--bg-subtle); }
+
+    .method {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 5px;
+      min-width: 58px;
+      text-align: center;
+    }
+    .m-GET { background: var(--get-bg); color: var(--get-fg); }
+    .m-POST { background: var(--post-bg); color: var(--post-fg); }
+    .m-PUT { background: var(--put-bg); color: var(--put-fg); }
+    .m-DELETE { background: var(--del-bg); color: var(--del-fg); }
+
+    code.inline {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      background: var(--bg-subtle);
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: var(--primary-text);
+    }
+
+    ul.clean-list { padding-left: 18px; color: var(--text-secondary); }
+    ul.clean-list li { margin-bottom: 6px; }
+
+    .convention-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+
+    @media (max-width: 960px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); box-shadow: var(--shadow-md); }
+      .main { margin-left: 0; }
+      .menu-toggle { display: inline-block; }
+      .layers-grid, .explorer-grid, .info-grid-2 { grid-template-columns: 1fr; }
+      .content { padding: 20px 16px 48px; }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-mark">VC</div>
+      <div>
+        <div class="brand-title">VnuaCare-API</div>
+        <div class="brand-sub">Phân Tích Mã Nguồn & Vận Hành</div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-label">Kiến Trúc & Cấu Trúc</div>
+      <button class="nav-btn active" data-sec="overview">
+        <span>1. Tổng Quan & 5 Tầng</span>
+        <span class="nav-pill">5</span>
+      </button>
+      <button class="nav-btn" data-sec="tree">
+        <span>2. Cây Thư Mục & Tệp Tin</span>
+        <span class="nav-pill">124</span>
+      </button>
+      <button class="nav-btn" data-sec="conventions">
+        <span>3. Cách Trình Bày & Khuôn Mẫu</span>
+        <span class="nav-pill">5</span>
+      </button>
+
+      <div class="nav-label">Cơ Chế Hoạt Động</div>
+      <button class="nav-btn" data-sec="workflow">
+        <span>4. Luồng Chạy Từ A Đến Z</span>
+        <span class="nav-pill">Live</span>
+      </button>
+
+      <div class="nav-label">Tra Cứu Thực Tế</div>
+      <button class="nav-btn" data-sec="apis">
+        <span>5. Danh Mục 64 API Endpoints</span>
+        <span class="nav-pill">64</span>
+      </button>
+      <button class="nav-btn" data-sec="database">
+        <span>6. 12 Entities & Dual DbContext</span>
+        <span class="nav-pill">12</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-foot">
+      <span>.NET 9 • C# 13 • EF Core</span>
+      <span style="color: var(--primary-text); font-weight: 700;">CQRS</span>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-toggle" id="menuToggle">Menu</button>
+        <div class="breadcrumb">VnuaCare-API Docs / <strong id="bcTitle">1. Tổng Quan & 5 Tầng</strong></div>
+      </div>
+      <div class="topbar-right">
+        <button class="btn" id="themeToggle">Chế độ Tối</button>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <!-- ================================================== -->
+      <!-- SECTION 1: OVERVIEW & ARCHITECTURE -->
+      <!-- ================================================== -->
+      <section class="section active" id="sec-overview">
+        <div class="page-header">
+          <span class="kicker">Clean Architecture + CQRS + MediatR</span>
+          <h1>Phân Tích Cấu Trúc Mã Nguồn VnuaCare-API</h1>
+          <p>
+            Hệ thống Backend (máy chủ xử lý nghiệp vụ) cho nền tảng quản lý khám sức khỏe định kỳ cán bộ Học viện Nông nghiệp Việt Nam. Mã nguồn được tổ chức thành <strong>5 dự án (Projects)</strong> tách bạch trách nhiệm, áp dụng mô hình <strong>CQRS</strong> (Command Query Responsibility Segregation - phân tách tác vụ Đọc và Ghi) kết hợp <strong>MediatR</strong> (bộ điều phối trung gian nội bộ).
+          </p>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-val">5</div>
+            <div class="stat-lbl">Projects Phân Tầng (Layers)</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val">124</div>
+            <div class="stat-lbl">Tệp Mã Nguồn C# (.cs)</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val">10</div>
+            <div class="stat-lbl">Phân Hệ Nghiệp Vụ (Modules)</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val">64</div>
+            <div class="stat-lbl">Điểm Cuối RESTful API</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val">12 / 2</div>
+            <div class="stat-lbl">Entities / Dual DbContext</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Kiến Trúc 5 Tầng Tương Tác (Click vào từng tầng để xem chi tiết)</h2>
+          <p>Dòng phụ thuộc (Dependency Flow) luôn đi theo một chiều từ ngoài vào trong, giúp thay đổi giao diện API hoặc công nghệ lưu trữ mà không phá vỡ lõi nghiệp vụ.</p>
+          <div class="layers-grid">
+            <div class="layer-stack" id="layerStack"></div>
+            <div class="layer-detail" id="layerDetail"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Tại Sao Hệ Thống Dùng Bộ Công Nghệ & Mô Hình Này?</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Thành phần / Mô hình</th>
+                  <th>Ý nghĩa kỹ thuật</th>
+                  <th>Lý do áp dụng trong VnuaCare-API</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>CQRS (Command / Query)</strong></td>
+                  <td>Tách biệt hoàn toàn lệnh thay đổi dữ liệu (Command) và truy vấn đọc dữ liệu (Query).</td>
+                  <td>Hồ sơ khám sức khỏe đọc rất nhiều (xem báo cáo, lọc danh sách) nhưng ghi cần kiểm tra chặt chẽ (khóa ngoại, trùng SID, phân quyền). Tách riêng giúp tối ưu cả hai chiều.</td>
+                </tr>
+                <tr>
+                  <td><strong>MediatR (Mediator Pattern)</strong></td>
+                  <td>Bus điều phối nội bộ nhận yêu cầu từ Controller và chuyển đến đúng Handler xử lý.</td>
+                  <td>Giữ Controller cực kỳ mỏng (Thin Controller), loại bỏ phụ thuộc trực tiếp giữa tầng Web và hàng chục dịch vụ nghiệp vụ.</td>
+                </tr>
+                <tr>
+                  <td><strong>Dual DbContext</strong></td>
+                  <td>Dùng <code class="inline">VnuaCareDataContext</code> để Ghi và <code class="inline">VnuaCareReadDataContext</code> để Đọc.</td>
+                  <td>Ngữ cảnh Đọc luôn dùng <code class="inline">AsNoTracking()</code> không lưu bản sao theo dõi trong RAM, giúp truy vấn danh sách nhanh hơn 200% - 300%.</td>
+                </tr>
+                <tr>
+                  <td><strong>ApiControllerBase.ExecuteFuntion</strong></td>
+                  <td>Hàm bọc dùng chung đo thời gian <code class="inline">Stopwatch</code> và bắt ngoại lệ tập trung.</td>
+                  <td>Không lặp mã <code class="inline">try-catch</code> ở 64 endpoints; mọi phản hồi thành công (200) hay lỗi (400) đều đồng nhất chuẩn <code class="inline">ApiResponse&lt;T&gt;</code> kèm <code class="inline">traceId</code> và <code class="inline">duration</code>.</td>
+                </tr>
+                <tr>
+                  <td><strong>Redis / In-Memory Cache</strong></td>
+                  <td>Bộ nhớ đệm phân tán lưu kết quả danh mục chọn (Combobox) và chi tiết khám.</td>
+                  <td>Giảm tải truy vấn lặp lại xuống SQL Server; tự động xóa cache (Cache Invalidation) ngay khi có lệnh Thêm, Sửa, Xóa.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================== -->
+      <!-- SECTION 2: INTERACTIVE FILE TREE -->
+      <!-- ================================================== -->
+      <section class="section" id="sec-tree">
+        <div class="page-header">
+          <span class="kicker">Source Code Map</span>
+          <h1>Bản Đồ Cây Thư Mục & Vai Trò Từng Tệp Tin</h1>
+          <p>
+            Lọc theo dự án hoặc bấm trực tiếp vào từng tệp tin bên trái để xem chi tiết đường dẫn, tầng kiến trúc, các hàm chính và lý do tổ chức tệp tin đó.
+          </p>
+        </div>
+
+        <div class="filter-bar" id="projectChips"></div>
+
+        <div class="explorer-grid">
+          <div class="tree-panel" id="treePanel"></div>
+          <div class="inspector-panel" id="inspectorPanel"></div>
+        </div>
+      </section>
+
+      <!-- ================================================== -->
+      <!-- SECTION 3: FILE CONVENTIONS & PATTERNS -->
+      <!-- ================================================== -->
+      <section class="section" id="sec-conventions">
+        <div class="page-header">
+          <span class="kicker">Coding Standards</span>
+          <h1>Cách Trình Bày File & Khuôn Mẫu Mã Nguồn Chuẩn</h1>
+          <p>
+            Toàn bộ 10 phân hệ nghiệp vụ trong <code class="inline">VnuaCare.Business</code> đều tuân thủ nghiêm ngặt cùng một khuôn mẫu tổ chức thư mục và cấu trúc tệp tin để bất kỳ lập trình viên nào cũng có thể đọc hiểu và mở rộng nhanh chóng.
+          </p>
+        </div>
+
+        <div class="convention-tabs" id="conventionTabs"></div>
+        <div class="card" id="conventionBody"></div>
+      </section>
+
+      <!-- ================================================== -->
+      <!-- SECTION 4: INTERACTIVE WORKFLOW STEPPER -->
+      <!-- ================================================== -->
+      <section class="section" id="sec-workflow">
+        <div class="page-header">
+          <span class="kicker">Request Lifecycle Simulator</span>
+          <h1>Cách Thức Hoạt Động Chi Tiết Từ A Đến Z</h1>
+          <p>
+            Chọn một kịch bản thực tế (Luồng Ghi Command hoặc Luồng Đọc Query) và bấm <strong>Bước tiếp theo</strong> để theo dõi từng dòng code được thực thi lần lượt từ lúc trình duyệt gửi yêu cầu cho tới khi nhận JSON phản hồi.
+          </p>
+        </div>
+
+        <div class="flow-tabs">
+          <button class="chip active" id="flowWriteBtn">Luồng Ghi (Command): POST /api/v1/healthcheckuprecords/add</button>
+          <button class="chip" id="flowReadBtn">Luồng Đọc (Query): GET /api/v1/diagnosticreports/{recordId}</button>
+        </div>
+
+        <div class="stepper-controls">
+          <div class="step-dots" id="stepDots"></div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn" id="prevStepBtn">Bước trước</button>
+            <button class="btn btn-primary" id="nextStepBtn">Bước tiếp theo</button>
+            <button class="btn" id="autoPlayBtn">Tự động chạy</button>
+          </div>
+        </div>
+
+        <div class="step-card" id="stepCard"></div>
+      </section>
+
+      <!-- ================================================== -->
+      <!-- SECTION 5: 64 API ENDPOINTS CATALOG -->
+      <!-- ================================================== -->
+      <section class="section" id="sec-apis">
+        <div class="page-header">
+          <span class="kicker">RESTful API Catalog</span>
+          <h1>Danh Mục Toàn Bộ 10 Phân Hệ & 64 API Endpoints</h1>
+          <p>
+            Thống kê đầy đủ 10 Controller (bộ điều hướng) và 64 điểm cuối API đang hoạt động trong mã nguồn hiện tại. Hỗ trợ lọc tức thì theo phân hệ, phương thức HTTP hoặc từ khóa.
+          </p>
+        </div>
+
+        <div class="filter-bar">
+          <input type="text" id="apiSearch" class="input-search" placeholder="Tìm đường dẫn, tên hàm hoặc mô tả...">
+          <select id="apiModuleFilter" class="input-search" style="min-width:200px;"></select>
+          <select id="apiMethodFilter" class="input-search" style="min-width:130px;">
+            <option value="ALL">Mọi Method</option>
+            <option value="GET">GET</option>
+            <option value="POST">POST</option>
+            <option value="PUT">PUT</option>
+            <option value="DELETE">DELETE</option>
+          </select>
+          <span id="apiCountLabel" style="font-size:13px; color:var(--text-muted); font-weight:600;"></span>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Method</th>
+                <th>Đường dẫn (Endpoint Route)</th>
+                <th>Phân hệ (Controller)</th>
+                <th>Lệnh / Truy vấn MediatR</th>
+                <th>Mô tả nghiệp vụ</th>
+              </tr>
+            </thead>
+            <tbody id="apiTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ================================================== -->
+      <!-- SECTION 6: DATABASE ENTITIES & DUAL DBCONTEXT -->
+      <!-- ================================================== -->
+      <section class="section" id="sec-database">
+        <div class="page-header">
+          <span class="kicker">Entity Framework Core • SQL Server</span>
+          <h1>12 Entities Ánh Xạ CSDL & Kiến Trúc Dual DbContext</h1>
+          <p>
+            Toàn bộ các thực thể (Entities) nằm trong <code class="inline">VnuaCare.Data/Systems/Context/</code> được ánh xạ trực tiếp tới các bảng vật lý trong SQL Server (<code class="inline">VnuaCareDB</code>) thông qua Data Annotations (<code class="inline">[Table]</code>, <code class="inline">[Key]</code>, <code class="inline">[Column]</code>, <code class="inline">[ForeignKey]</code>).
+          </p>
+        </div>
+
+        <div class="info-grid-2" style="margin-bottom:22px;">
+          <div class="card" style="margin-bottom:0;">
+            <h2>VnuaCareDataContext (Ngữ cảnh Ghi)</h2>
+            <p>Dùng riêng cho các <strong>Commands</strong> (Thêm, Sửa, Xóa). Kích hoạt cơ chế <strong>Change Tracker</strong> (bộ theo dõi thay đổi trạng thái) để tự động sinh câu lệnh SQL <code class="inline">INSERT</code>, <code class="inline">UPDATE</code>, <code class="inline">DELETE</code> trong Transaction an toàn.</p>
+            <div class="tag-row">
+              <span class="tag">AddAsync()</span>
+              <span class="tag">Update()</span>
+              <span class="tag">Remove()</span>
+              <span class="tag">SaveChangesAsync()</span>
+            </div>
+          </div>
+          <div class="card" style="margin-bottom:0;">
+            <h2>VnuaCareReadDataContext (Ngữ cảnh Đọc)</h2>
+            <p>Dùng riêng cho các <strong>Queries</strong> (Lọc, Phân trang, Combobox, Xem chi tiết). Luôn gọi <code class="inline">.AsNoTracking()</code> để tắt bộ theo dõi trong bộ nhớ, tối ưu tốc độ phản hồi và giảm tiêu thụ RAM.</p>
+            <div class="tag-row">
+              <span class="tag">AsNoTracking()</span>
+              <span class="tag">Select() Projection</span>
+              <span class="tag">AnyAsync()</span>
+              <span class="tag">CountAsync()</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Entity (C#)</th>
+                <th>Bảng SQL Server</th>
+                <th>Khóa chính (PK)</th>
+                <th>Khóa ngoại chính (FK)</th>
+                <th>Vai trò nghiệp vụ & Ghi chú đồng bộ</th>
+              </tr>
+            </thead>
+            <tbody id="entityTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<script>
+// =========================================================
+// DATA: 5 ARCHITECTURAL LAYERS
+// =========================================================
+const layersData = [
+  {
+    id: "api",
+    name: "1. VnuaCare.API (Presentation / Entry Layer)",
+    files: "11 tệp .cs",
+    deps: ["VnuaCare.Business", "VnuaCare.Infrastructure", "VnuaCare.Shared"],
+    summary: "Cửa ngõ tiếp nhận toàn bộ HTTP Request từ Web/Mobile, cấu hình Middleware (xác thực JWT, Swagger, DI Container) và định tuyến tới đúng Controller.",
+    responsibilities: [
+      "Program.cs: Đăng ký DbContext (Write & Read), MediatR, JWT Authentication, Redis Cache, IContextAccessor và đường ống Middleware.",
+      "10 Controllers trong Controllers/Business/: Nhận tham số HTTP ([FromBody], [FromRoute], [FromQuery]), bọc qua ExecuteFuntion và gửi Command/Query vào MediatR.",
+      "Không chứa bất kỳ logic truy vấn CSDL hay câu lệnh kiểm tra nghiệp vụ nào."
+    ],
+    keyFiles: ["Program.cs", "HealthCheckupRecordController.cs", "DiagnosticReportController.cs", "SpecialistExamController.cs", "UserController.cs"]
+  },
+  {
+    id: "business",
+    name: "2. VnuaCare.Business (Application / Core Logic Layer)",
+    files: "85 tệp .cs",
+    deps: ["VnuaCare.Data", "VnuaCare.Shared"],
+    summary: "Trái tim xử lý toàn bộ nghiệp vụ của hệ thống, chia thành 10 phân hệ độc lập theo mô hình CQRS (Command & Query) và cung cấp tầng Cache Service.",
+    responsibilities: [
+      "Mỗi phân hệ gồm: Constant (khóa cache), Model (DTO Request/Response), Commands (Thêm/Sửa/Xóa) và Queries (Lọc/Chi tiết/Combobox).",
+      "Thực thi kiểm tra phân quyền (RBAC qua IContextAccessor), kiểm tra tính hợp lệ dữ liệu, kiểm tra tồn tại khóa ngoại bằng AnyAsync, lưu DB và xóa Cache.",
+      "Chứa giao diện dịch vụ lõi (IJwtService, IBcryptPasswordHasher, ICacheService) và triển khai RedisCacheService / InMemoryCacheService."
+    ],
+    keyFiles: ["CreateHealthCheckupRecordCommand.cs", "GetFilterHealthCheckupRecordQuery.cs", "CreateSpecialistExamCommand.cs", "CreateDiagnosticReportCommand.cs", "RedisCacheService.cs"]
+  },
+  {
+    id: "data",
+    name: "3. VnuaCare.Data (Persistence / Data Access Layer)",
+    files: "14 tệp .cs",
+    deps: ["VnuaCare.Shared"],
+    summary: "Định nghĩa các lớp Thực thể (Entities) ánh xạ 1-1 với bảng SQL Server và quản lý hai ngữ cảnh kết nối cơ sở dữ liệu (Dual DbContext).",
+    responsibilities: [
+      "12 lớp Entity trong Systems/Context/ ánh xạ chính xác tên bảng, tên cột, kiểu dữ liệu SQL và quan hệ khóa ngoại.",
+      "VnuaCareDataContext: DbContext chính phục vụ các tác vụ Ghi (Insert, Update, Delete).",
+      "VnuaCareReadDataContext: DbContext chỉ đọc phục vụ các tác vụ Truy vấn (AsNoTracking)."
+    ],
+    keyFiles: ["VnuaCareDataContext.cs", "VnuaCareReadDataContext.cs", "VcHealthCheckupRecords.cs", "VcDiagnosticReports.cs", "VcSpecialistExams.cs"]
+  },
+  {
+    id: "infra",
+    name: "4. VnuaCare.Infrastructure (External / Crypto Services)",
+    files: "2 tệp .cs",
+    deps: ["VnuaCare.Business", "VnuaCare.Data"],
+    summary: "Cài đặt cụ thể các dịch vụ hạ tầng kỹ thuật và bảo mật tách rời khỏi nghiệp vụ cốt lõi.",
+    responsibilities: [
+      "JwtService.cs: Sinh chuỗi Access Token (JWT ký bằng HMAC-SHA256 chứa Claims: UserId, Username, Email, Role) và Refresh Token ngẫu nhiên 32 bytes.",
+      "PasswordHasher.cs: Băm và xác thực mật khẩu người dùng bằng thuật toán BCrypt có Salt."
+    ],
+    keyFiles: ["JwtService.cs", "PasswordHasher.cs"]
+  },
+  {
+    id: "shared",
+    name: "5. VnuaCare.Shared (Cross-Cutting / Common Layer)",
+    files: "12 tệp .cs",
+    deps: ["Không phụ thuộc project nội bộ nào"],
+    summary: "Thư viện dùng chung cho toàn bộ 4 tầng còn lại: lớp Controller nền tảng, chuẩn hóa phản hồi JSON, đọc thông tin người dùng từ HTTP Context và phân trang.",
+    responsibilities: [
+      "ApiControllerBase.cs: Cung cấp hàm bọc ExecuteFuntion tự động đo thời gian (duration), tạo traceId và bắt ngoại lệ trả về HTTP 400.",
+      "ApiResponse.cs & ResponseData.cs: Chuẩn hóa khung JSON đầu ra và lớp PaginationList<T> phân trang.",
+      "HttpContextAccessorWrapper.cs: Trích xuất an toàn UserId, Username, Role từ JWT Claims cho tầng Business."
+    ],
+    keyFiles: ["ApiControllerBase.cs", "ApiResponse.cs", "HttpContextAccessorWrapper.cs", "Enums.cs", "ResponseData.cs"]
+  }
+];
+
+// =========================================================
+// DATA: INTERACTIVE FILE TREE
+// =========================================================
+const fileTreeData = [
+  {
+    project: "API",
+    folder: "VnuaCare.API",
+    files: [
+      { name: "Program.cs", path: "VnuaCare.API/Program.cs", layer: "VnuaCare.API", role: "Điểm khởi chạy ứng dụng (Entry Point)", desc: "Cấu hình DI Container (Dependency Injection - tiêm phụ thuộc): đăng ký Dual DbContext, MediatR, JWT Bearer Authentication, Redis Cache, Swagger UI và thiết lập thứ tự đường ống Middleware (UseHttpsRedirection -> UseAuthentication -> UseAuthorization -> MapControllers).", why: "Tập trung toàn bộ cấu hình hạ tầng ở một nơi duy nhất theo chuẩn Minimal Hosting của .NET 9." },
+      { name: "AuthorizationController.cs", path: "VnuaCare.API/Controllers/Business/AuthorizationController.cs", layer: "VnuaCare.API", role: "Controller Xác thực (6 endpoints)", desc: "Xử lý đăng nhập (login), làm mới token (refreshtoken), đăng xuất (logout), quên mật khẩu, đặt lại mật khẩu và kiểm tra phiên đăng nhập (check-token).", why: "Tách riêng luồng xác thực danh tính khỏi quản lý hồ sơ người dùng." },
+      { name: "UserController.cs", path: "VnuaCare.API/Controllers/Business/UserController.cs", layer: "VnuaCare.API", role: "Controller Tài khoản (11 endpoints)", desc: "Quản lý tài khoản hệ thống (CRUD, phân trang, khóa tài khoản), đổi mật khẩu, cập nhật hồ sơ cá nhân (/me, /profile) và lấy danh mục vai trò (/roles).", why: "Đảm bảo quản trị người dùng và phân quyền tập trung." },
+      { name: "StaffController.cs", path: "VnuaCare.API/Controllers/Business/StaffController.cs", layer: "VnuaCare.API", role: "Controller Cán bộ VNUA (8 endpoints)", desc: "Quản lý hồ sơ cán bộ giảng viên, lọc theo khoa/phòng ban, danh mục chọn combobox (/select, /departments) và nhập hàng loạt từ Excel (/import-batch).", why: "Hỗ trợ quản lý hàng nghìn cán bộ Học viện nhanh chóng." },
+      { name: "DoctorController.cs", path: "VnuaCare.API/Controllers/Business/DoctorController.cs", layer: "VnuaCare.API", role: "Controller Bác sĩ (7 endpoints)", desc: "Quản lý đội ngũ bác sĩ BVĐK MEDLATEC & Trạm Y tế, lọc theo chuyên khoa, danh mục bác sĩ (/select) và danh mục chuyên khoa (/specialties).", why: "Gắn bác sĩ theo chuyên khoa phục vụ phân công bàn khám và ký duyệt." },
+      { name: "CampaignController.cs", path: "VnuaCare.API/Controllers/Business/CampaignController.cs", layer: "VnuaCare.API", role: "Controller Đợt khám (5 endpoints)", desc: "Quản lý kế hoạch các đợt khám sức khỏe định kỳ hàng năm (CRUD và combobox lọc theo năm/trạng thái).", why: "Tách biệt kế hoạch đợt khám khỏi từng phiếu khám chi tiết." },
+      { name: "HealthCheckupRecordController.cs", path: "VnuaCare.API/Controllers/Business/HealthCheckupRecordController.cs", layer: "VnuaCare.API", role: "Controller Hồ sơ khám tổng hợp (9 endpoints)", desc: "Quản lý phiếu khám sức khỏe định kỳ (CRUD, filter phân trang) kèm 4 endpoint danh mục tra cứu trực tiếp từ CSDL (/doctors, /staffs, /departments, /campaigns).", why: "Là trung tâm kết nối toàn bộ dữ liệu khám của một cán bộ trong một đợt khám." },
+      { name: "VitalSignsController.cs", path: "VnuaCare.API/Controllers/Business/VitalSignsController.cs", layer: "VnuaCare.API", role: "Controller Thể lực & Sinh tồn (4 endpoints)", desc: "CRUD chỉ số chiều cao, cân nặng, BMI, huyết áp, mạch, SpO2 gắn với recordId.", why: "Tách bàn đón tiếp đo thể lực thành phân hệ độc lập chuẩn CRUD." },
+      { name: "InternalMedicineController.cs", path: "VnuaCare.API/Controllers/Business/InternalMedicineController.cs", layer: "VnuaCare.API", role: "Controller Khám Nội khoa (4 endpoints)", desc: "CRUD kết quả khám lâm sàng 6 hệ cơ quan (Tuần hoàn, Hô hấp, Tiêu hóa, Tiết niệu, Cơ xương khớp, Thần kinh).", why: "Bác sĩ nội khoa nhập liệu độc lập không xung đột với các bàn khám khác." },
+      { name: "SpecialistExamController.cs", path: "VnuaCare.API/Controllers/Business/SpecialistExamController.cs", layer: "VnuaCare.API", role: "Controller Chuyên khoa lẻ (4 endpoints)", desc: "CRUD kết quả khám 6 chuyên khoa lẻ: Mắt (EYE), Tai Mũi Họng (ENT), Răng Hàm Mặt (DENTAL), Da liễu (DERMATOLOGY), Ngoại khoa (SURGERY), Sản phụ khoa (OBSTETRICS).", why: "Cho phép lọc và cập nhật riêng từng chuyên khoa trên cùng một hồ sơ." },
+      { name: "DiagnosticReportController.cs", path: "VnuaCare.API/Controllers/Business/DiagnosticReportController.cs", layer: "VnuaCare.API", role: "Controller Chẩn đoán hình ảnh (6 endpoints)", desc: "CRUD, lấy danh sách theo hồ sơ, xem chi tiết phiếu và lọc phân trang kết quả Siêu âm, X-quang, Điện tim, Nội soi, CT, MRI.", why: "Quản lý các phiếu cận lâm sàng có cấu trúc mô tả giải phẫu và hình ảnh đính kèm." }
+    ]
+  },
+  {
+    project: "Business",
+    folder: "VnuaCare.Business / Business (10 Phân Hệ CQRS)",
+    files: [
+      { name: "Authorizations/ (7 files)", path: "VnuaCare.Business/Business/Authorizations/*", layer: "VnuaCare.Business", role: "Nghiệp vụ Đăng nhập & Token", desc: "Chứa UserLoginCommand, RefreshTokenCommand, UserLogoutCommand, ForgotPasswordCommand, CheckTokenQuery, AuthorizationModel và Constant.", why: "Xác thực mật khẩu BCrypt, cấp phát JWT Access Token và lưu Refresh Token." },
+      { name: "Users/ (13 files)", path: "VnuaCare.Business/Business/Users/*", layer: "VnuaCare.Business", role: "Nghiệp vụ Tài khoản & Cá nhân", desc: "Create/Update/DeleteUser, ChangePassword, ResetPassword, UpdateMyProfile, GetMyProfile, GetFilterUser, GetComboxRole/User.", why: "Quản lý toàn bộ vòng đời tài khoản và thông tin cá nhân người đăng nhập." },
+      { name: "Staffs/ (10 files)", path: "VnuaCare.Business/Business/Staffs/*", layer: "VnuaCare.Business", role: "Nghiệp vụ Cán bộ & Import Excel", desc: "CRUD cán bộ, GetFilterStaffQuery (chuẩn mẫu phân trang), GetComboxStaff/Department và ImportrStaffFormExcelCommand.", why: "Xử lý tìm kiếm nhanh cán bộ và nhập danh sách hàng loạt." },
+      { name: "Doctors/ (9 files)", path: "VnuaCare.Business/Business/Doctors/*", layer: "VnuaCare.Business", role: "Nghiệp vụ Bác sĩ & Chuyên khoa", desc: "CRUD bác sĩ, GetFilterDoctorQuery (lọc từ khóa bỏ qua 'string' của Swagger), GetComboxDocTorQuery, GetComboxSpecialtyQuery.", why: "Quản lý chuyên môn bác sĩ và cung cấp danh mục chọn cho các tab khám." },
+      { name: "Campaigns/ (7 files)", path: "VnuaCare.Business/Business/Campaigns/*", layer: "VnuaCare.Business", role: "Nghiệp vụ Đợt khám định kỳ", desc: "Create/Update/DeleteCampaignCommand, GetCampaignByIdIndex, GetComboxCampaignQuery.", why: "Kiểm soát thời gian, bệnh viện đối tác và bảo vệ xóa khi đã có hồ sơ liên kết." },
+      { name: "HealthCheckupRecords/ (7 files)", path: "VnuaCare.Business/Business/HealthCheckupRecords/*", layer: "VnuaCare.Business", role: "Nghiệp vụ Hồ sơ khám tổng hợp", desc: "Create/Update/DeleteHealthCheckupRecordCommand, GetHealthCheckupRecordByIdIndex, GetFilterHealthCheckupRecordQuery (tự động giới hạn STAFF chỉ xem hồ sơ của chính mình).", why: "Đảm bảo tính riêng tư dữ liệu y tế và liên kết khóa ngoại chặt chẽ." },
+      { name: "VitalSigns/ (6 files)", path: "VnuaCare.Business/Business/VitalSigns/*", layer: "VnuaCare.Business", role: "Nghiệp vụ Thể lực & Sinh tồn", desc: "Create/Update/DeleteVitalSignsCommand (tự động tính BMI từ chiều cao và cân nặng), GetVitalSignsByRecordIdQuery.", why: "Chuẩn hóa công thức tính toán chỉ số cơ thể ngay tại tầng nghiệp vụ." },
+      { name: "InternalMedicine/ (6 files)", path: "VnuaCare.Business/Business/InternalMedicine/*", layer: "VnuaCare.Business", role: "Nghiệp vụ Khám Nội khoa", desc: "CreateInternalMedicineExamCommand (hỗ trợ Upsert và ExaminingDoctorId nullable), Update/Delete và GetByRecordId.", why: "Tránh lỗi HTTP 400 khi lưu đè kết quả hoặc chưa chọn bác sĩ." },
+      { name: "SpecialistExams/ (6 files)", path: "VnuaCare.Business/Business/SpecialistExams/*", layer: "VnuaCare.Business", role: "Nghiệp vụ Khám Chuyên khoa lẻ", desc: "CreateSpecialistExamCommand (hỗ trợ Upsert theo cặp RecordId + SpecialtyType, tự động chuyển trạng thái hồ sơ sang IN_PROGRESS), Update/Delete và GetByRecordId.", why: "Cho phép lưu linh hoạt từng chuyên khoa mà không gây xung đột bản ghi trùng." },
+      { name: "DiagnosticReports/ (8 files)", path: "VnuaCare.Business/Business/DiagnosticReports/*", layer: "VnuaCare.Business", role: "Nghiệp vụ Chẩn đoán hình ảnh", desc: "Create/Update/DeleteDiagnosticReportCommand, GetDiagnosticReportsByRecordIdQuery, GetDiagnosticReportByIdIndex, GetFilterDiagnosticReportQuery.", why: "Quản lý đầy đủ các phiếu CĐHA gắn bác sĩ đọc, bác sĩ duyệt và ảnh kết quả." },
+      { name: "Services/CacheService/ (2 files)", path: "VnuaCare.Business/Services/CacheService/*", layer: "VnuaCare.Business", role: "Dịch vụ Bộ nhớ đệm Cache", desc: "RedisCacheService.cs và InMemoryCacheService.cs triển khai ICacheService (GetOrCreate, Set, Remove).", why: "Tăng tốc độ phản hồi danh mục chọn và cho phép chuyển đổi linh hoạt giữa Redis và RAM." }
+    ]
+  },
+  {
+    project: "Data",
+    folder: "VnuaCare.Data / Systems",
+    files: [
+      { name: "VnuaCareDataContext.cs", path: "VnuaCare.Data/Systems/DataContext/VnuaCareDataContext.cs", layer: "VnuaCare.Data", role: "DbContext Ghi dữ liệu (Write)", desc: "Khai báo 12 DbSet ánh xạ tới SQL Server dùng cho các Command (AddAsync, Update, Remove, SaveChangesAsync).", why: "Tách riêng kết nối ghi có bật Change Tracker theo mô hình CQRS." },
+      { name: "VnuaCareReadDataContext.cs", path: "VnuaCare.Data/Systems/DataContext/VnuaCareReadDataContext.cs", layer: "VnuaCare.Data", role: "DbContext Đọc dữ liệu (Read)", desc: "Khai báo 12 DbSet chỉ đọc dùng cho các Query kết hợp AsNoTracking().", why: "Tối ưu hiệu năng truy vấn đọc và sẵn sàng tách sang Read Replica (máy chủ CSDL phụ) khi mở rộng." },
+      { name: "Context/Vc*.cs (12 Entities)", path: "VnuaCare.Data/Systems/Context/Vc*.cs", layer: "VnuaCare.Data", role: "12 Lớp Thực thể CSDL", desc: "VcUsers, VcStaffs, VcDoctors, VcDepartments, VcSpecialties, VcCheckupCampaigns, VcCampaignRegistrations, VcHealthCheckupRecords, VcVitalSigns, VcInternalMedicineExams, VcSpecialistExams, VcDiagnosticReports.", why: "Ánh xạ chính xác từng cột, kiểu dữ liệu, khóa chính và khóa ngoại của bảng SQL Server." }
+    ]
+  },
+  {
+    project: "Infrastructure",
+    folder: "VnuaCare.Infrastructure / Services",
+    files: [
+      { name: "JwtService.cs", path: "VnuaCare.Infrastructure/Services/JwtService.cs", layer: "VnuaCare.Infrastructure", role: "Tạo & Xác thực JWT Token", desc: "Ký Access Token bằng HMAC-SHA256 chứa các Claims định danh (UserId, Name, Email, Role) và sinh chuỗi Refresh Token bảo mật bằng RandomNumberGenerator.", why: "Xác thực không trạng thái (Stateless Authentication) giúp hệ thống dễ mở rộng." },
+      { name: "PasswordHasher.cs", path: "VnuaCare.Infrastructure/Services/PasswordHasher.cs", layer: "VnuaCare.Infrastructure", role: "Mã hóa Mật khẩu BCrypt", desc: "Cung cấp hàm HashPassword và VerifyPassword dùng thuật toán BCrypt.", why: "Không bao giờ lưu mật khẩu dạng văn bản thuần (plaintext) trong CSDL." }
+    ]
+  },
+  {
+    project: "Shared",
+    folder: "VnuaCare.Shared",
+    files: [
+      { name: "ApiControllerBase.cs", path: "VnuaCare.Shared/Helper/ApiControllerBase.cs", layer: "VnuaCare.Shared", role: "Controller Cơ sở (Base Class)", desc: "Cung cấp hàm ExecuteFuntion<T>: khởi động Stopwatch đo thời gian, chạy logic trong try-catch, trả về HTTP 200 Ok(ApiResponse) hoặc HTTP 400 BadRequest(ApiResponse).", why: "Chuẩn hóa đầu ra và xử lý lỗi tập trung cho toàn bộ 64 endpoints." },
+      { name: "ApiResponse.cs & ResponseData.cs", path: "VnuaCare.Shared/Helper/Response/ApiResponse.cs", layer: "VnuaCare.Shared", role: "Khung Phản hồi & Phân trang", desc: "Định nghĩa ApiResponse<T> (traceId, data, statusCode, message, duration) và PaginationList<T> (pageNumber, pageSize, totalCount, dataCount, data).", why: "Giúp Frontend xử lý dữ liệu và hiển thị thông báo lỗi thống nhất ở mọi màn hình." },
+      { name: "HttpContextAccessorWrapper.cs", path: "VnuaCare.Shared/ContextAccessor/HttpContextAccessorWrapper.cs", layer: "VnuaCare.Shared", role: "Đọc thông tin User từ Token", desc: "Bọc IHttpContextAccessor để trích xuất UserId, Username, Email, Role từ Claims của người dùng đang đăng nhập.", why: "Giúp tầng Business kiểm tra phân quyền mà không phụ thuộc trực tiếp vào thư viện ASP.NET Core MVC." },
+      { name: "Enums.cs & Constant.cs", path: "VnuaCare.Shared/Enums/Enums.cs", layer: "VnuaCare.Shared", role: "Hằng số & Liệt kê dùng chung", desc: "Định nghĩa Role (SUPER_ADMIN, HEALTH_ADMIN, DOCTOR, STAFF) và các hằng số khóa Cache (VnuaCareCacheConstant).", why: "Tránh gõ sai chuỗi cứng (Magic Strings) rải rác trong mã nguồn." }
+    ]
+  }
+];
+
+// =========================================================
+// DATA: 5 CODING CONVENTIONS
+// =========================================================
+const conventionsData = [
+  {
+    id: "module",
+    title: "1. Cấu Trúc 1 Phân Hệ Chuẩn",
+    desc: "Mỗi phân hệ nghiệp vụ trong VnuaCare.Business/Business/<TenPhanHe>/ đều được tổ chức giống hệt nhau thành 4 nhóm tệp tin để dễ tìm kiếm và bảo trì.",
+    points: [
+      "<Ten>Constant.cs: Chứa tiền tố CachePrefix và hàm BuildCacheKey(id) để quản lý khóa bộ nhớ đệm đồng nhất.",
+      "<Ten>Model.cs: Gom toàn bộ DTO của phân hệ (BaseModel, CreateModel, UpdateModel, ReadModel, FilterModel) vào một tệp duy nhất.",
+      "<Ten>Commands/: Mỗi thao tác Ghi (Create, Update, Delete) là một tệp .cs riêng biệt, tránh phình to mã nguồn.",
+      "<Ten>Queries/: Mỗi thao tác Đọc (GetByIdIndex, GetFilterQuery, GetComboxQuery) là một tệp .cs riêng biệt."
+    ],
+    code: `VnuaCare.Business/Business/DiagnosticReports/
+├── DiagnosticReportConstant.cs                  # Tiền tố & hàm tạo Cache Key
+├── DiagnosticReportModel.cs                     # Toàn bộ DTO (Create/Update/Read/Filter)
+├── DiagnosticReportCommands/                    # Các tác vụ GHI dữ liệu (VnuaCareDataContext)
+│   ├── CreateDiagnosticReportCommand.cs
+│   ├── UpdateDiagnosticReportCommand.cs
+│   └── DeleteDiagnosticReportCommand.cs
+└── DiagnosticReportQueries/                     # Các tác vụ ĐỌC dữ liệu (VnuaCareReadDataContext)
+    ├── GetDiagnosticReportByIdIndex.cs
+    ├── GetDiagnosticReportsByRecordIdQuery.cs
+    └── GetFilterDiagnosticReportQuery.cs`
+  },
+  {
+    id: "controller",
+    title: "2. Khuôn Mẫu Controller Mỏng",
+    desc: "Controller kế thừa ApiControllerBase, chỉ nhận dữ liệu HTTP, bọc qua ExecuteFuntion và đẩy sang MediatR. Không viết try-catch hay gọi DbContext tại đây.",
+    points: [
+      "Luôn đặt [Route(\"api/v1/<ten-so-nhieu>\")] và [ApiExplorerSettings(GroupName = \"...\")] để gom nhóm đẹp trên Swagger.",
+      "Đặt các Route tĩnh (như doctors, staffs, departments, select) LÊN TRÊN Route tham số ({id}) để tránh ASP.NET Core so khớp nhầm chuỗi vào kiểu int gây lỗi 400.",
+      "Mọi Action đều gọi return await ExecuteFuntion(async () => await _mediator.Send(...));."
+    ],
+    code: `[ApiController]
+[Route("api/v1/diagnosticreports")]
+[ApiExplorerSettings(GroupName = "Chẩn đoán hình ảnh")]
+public class DiagnosticReportController : ApiControllerBase
+{
+    private readonly IMediator _mediator;
+    public DiagnosticReportController(IMediator mediator) => _mediator = mediator;
+
+    [HttpPost, Route("add")]
+    [ProducesResponseType(typeof(ResponseObject<Unit>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> Create([FromBody] CreateDiagnosticReportModel model)
+    {
+        return await ExecuteFuntion(async () =>
+            await _mediator.Send(new CreateDiagnosticReportCommand(model)));
+    }
+}`
+  },
+  {
+    id: "command",
+    title: "3. Khuôn Mẫu Command (Ghi)",
+    desc: "Mỗi Command lồng lớp Handler ngay bên trong cùng 1 file (Nested Handler Pattern) và chia rõ từng vùng bằng #region để đọc mạch lạc từ trên xuống dưới.",
+    points: [
+      "Kế thừa IRequest<Unit> (Unit tương đương void trong lập trình bất đồng bộ MediatR).",
+      "Thứ tự xử lý chuẩn 5 #region: Phân quyền -> Kiểm tra dữ liệu -> Kiểm tra tồn tại CSDL (AnyAsync) -> Lưu CSDL (SaveChangesAsync) -> Xóa Cache.",
+      "Tiêm Func<IContextAccessor> thay vì trực tiếp IContextAccessor để đảm bảo an toàn vòng đời (Scope) khi giải quyết qua DI."
+    ],
+    code: `public class CreateDiagnosticReportCommand : IRequest<Unit>
+{
+    public CreateDiagnosticReportModel Model { get; }
+    public CreateDiagnosticReportCommand(CreateDiagnosticReportModel model) => Model = model;
+
+    public class Handler : IRequestHandler<CreateDiagnosticReportCommand, Unit>
+    {
+        private readonly VnuaCareDataContext _dataContext;
+        private readonly ICacheService _cacheService;
+        private readonly IContextAccessor _contextAccessor;
+
+        public Handler(VnuaCareDataContext db, ICacheService cache, Func<IContextAccessor> ctx)
+        {
+            _dataContext = db; _cacheService = cache; _contextAccessor = ctx();
+        }
+
+        public async Task<Unit> Handle(CreateDiagnosticReportCommand request, CancellationToken ct)
+        {
+            // 1. Phân quyền -> 2. Kiểm tra tồn tại -> 3. Lưu CSDL -> 4. Xóa Cache
+            await _dataContext.VcDiagnosticReports.AddAsync(report, ct);
+            await _dataContext.SaveChangesAsync(ct);
+            _cacheService.Remove(DiagnosticReportConstant.BuildCacheKey(request.Model.RecordId.ToString()));
+            return Unit.Value;
+        }
+    }
+}`
+  },
+  {
+    id: "query",
+    title: "4. Khuôn Mẫu Query & Phân Trang",
+    desc: "Query sử dụng VnuaCareReadDataContext kết hợp .AsNoTracking() để đạt tốc độ truy vấn cao nhất và áp dụng chuẩn phân trang PaginationList<T>.",
+    points: [
+      "Luôn kiểm tra filter.TextSearch != \"string\" (và tương tự với các trường chuỗi khác) để tránh giá trị mặc định của Swagger làm rỗng kết quả.",
+      "Chuẩn hóa PageSize <= 0 thành 10 và PageNumber <= 0 thành 1 trước khi tính Skip((PageNumber - 1) * PageSize).",
+      "Dùng .Select(x => new Model { ... }) (Projection) để SQL Server chỉ trả về đúng các cột cần hiển thị."
+    ],
+    code: `var query = _dataContext.VcHealthCheckupRecords.AsNoTracking();
+
+if (!string.IsNullOrWhiteSpace(filter.TextSearch) && filter.TextSearch != "string")
+{
+    string ts = filter.TextSearch.Trim().ToLower();
+    query = query.Where(x => x.SidCode.ToLower().Contains(ts) ||
+                             x.Staff.FullName.ToLower().Contains(ts));
+}
+
+if (filter.PageSize <= 0) filter.PageSize = 10;
+if (filter.PageNumber <= 0) filter.PageNumber = 1;
+
+int totalCount = await query.CountAsync(ct);
+var listData = await query
+    .OrderBy(x => x.RecordId)
+    .Skip((filter.PageNumber - 1) * filter.PageSize)
+    .Take(filter.PageSize)
+    .Select(x => new HealthCheckupRecordModel { /* ánh xạ cột */ })
+    .ToListAsync(ct);`
+  },
+  {
+    id: "entity",
+    title: "5. Khuôn Mẫu Entity CSDL",
+    desc: "Các thực thể trong VnuaCare.Data/Systems/Context/ sử dụng Data Annotations ánh xạ chính xác tên bảng dạng snake_case của SQL Server sang thuộc tính PascalCase của C#.",
+    points: [
+      "Kiểu dữ liệu nullability (int vs int?) phải khớp 100% với cột IS_NULLABLE trong SQL Server để tránh lỗi Foreign Key (như ExaminingDoctorId phải là int?).",
+      "Khai báo thuộc tính điều hướng virtual kèm [ForeignKey(\"...\")] để EF Core hỗ trợ lệnh Include() và Join tự động trong LINQ."
+    ],
+    code: `[Table("vc_diagnostic_reports")]
+public class VcDiagnosticReports
+{
+    [Key]
+    [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+    [Column("report_id", TypeName = "int")]
+    public int ReportId { get; set; }
+
+    [Required]
+    [Column("record_id", TypeName = "int")]
+    public int RecordId { get; set; }
+
+    [Column("reading_doctor_id", TypeName = "int")]
+    public int? ReadingDoctorId { get; set; } // Cho phép null khớp SQL Server
+
+    [ForeignKey("ReadingDoctorId")]
+    public virtual VcDoctors? ReadingDoctor { get; set; }
+}`
+  }
+];
+
+// =========================================================
+// DATA: INTERACTIVE WORKFLOW STEPS (WRITE & READ)
+// =========================================================
+const workflows = {
+  write: [
+    {
+      step: 1, title: "Client gửi yêu cầu HTTP POST kèm JWT Token",
+      file: "VnuaCare-UI/src/features/profile-manager/api/recordApi.js",
+      func: "fetch(endpoint, { method: 'POST', headers, body })",
+      meaning: "Giao diện Web lấy accessToken từ localStorage, gắn vào Header 'Authorization: Bearer <token>', chuyển dữ liệu form thành JSON và gửi tới cổng HTTPS của Backend.",
+      why: "Giao tiếp chuẩn RESTful không trạng thái (Stateless), đảm bảo mọi yêu cầu ghi đều mang theo bằng chứng định danh người dùng.",
+      code: `POST https://localhost:44310/api/v1/healthcheckuprecords/add
+Authorization: Bearer eyJhbGciOiJIUzI1NiIs...
+Content-Type: application/json
+
+{
+  "campaignId": 1,
+  "staffId": 5,
+  "sidCode": "SID-2026-00123",
+  "actualCheckupDate": "2026-11-18",
+  "concludedByDoctorId": 2
+}`
+    },
+    {
+      step: 2, title: "Đường ống Middleware xác thực & định tuyến",
+      file: "VnuaCare.API/Program.cs",
+      func: "UseHttpsRedirection() -> UseAuthentication() -> UseAuthorization() -> MapControllers()",
+      meaning: "Kestrel nhận gói tin mạng. Middleware Authentication giải mã chuỗi JWT bằng khóa bí mật (JwtSettings:Secret), kiểm tra hạn sử dụng và trích xuất Claims (UserId, Role, Email) nạp vào HttpContext.User. Sau đó MapControllers định tuyến URL vào đúng Controller.",
+      why: "Xác thực tập trung ở lớp ngoài cùng; các tầng nghiệp vụ bên trong không cần phải tự giải mã token hay truy vấn lại mật khẩu.",
+      code: `app.UseHttpsRedirection(); // Bắt buộc kết nối mã hóa HTTPS
+app.UseAuthentication();   // Giải mã JWT -> nạp Claims vào HttpContext.User
+app.UseAuthorization();    // Kiểm tra quyền truy cập ở mức Endpoint
+app.MapControllers();      // Khớp URL "/api/v1/healthcheckuprecords/add"`
+    },
+    {
+      step: 3, title: "Controller tiếp nhận & chuyển vào hàm bọc ExecuteFuntion",
+      file: "VnuaCare.API/Controllers/Business/HealthCheckupRecordController.cs & ApiControllerBase.cs",
+      func: "HealthCheckupRecordController.Create() -> ApiControllerBase.ExecuteFuntion<T>()",
+      meaning: "ASP.NET Core tự động ép chuỗi JSON thành đối tượng CreateHealthCheckupRecordModel (Model Binding). Hàm ExecuteFuntion bật đồng hồ Stopwatch.StartNew() và mở khối try-catch tập trung trước khi chạy nghiệp vụ.",
+      why: "Loại bỏ hoàn toàn mã try-catch lặp lại trên 64 API, tự động đo thời gian xử lý (ms) và sinh mã truy vết traceId cho từng request.",
+      code: `[HttpPost, Route("add")]
+public async Task<IActionResult> Create([FromBody] CreateHealthCheckupRecordModel model)
+{
+    return await ExecuteFuntion(async () =>
+    {
+        return await _mediator.Send(new CreateHealthCheckupRecordCommand(model));
+    });
+}`
+    },
+    {
+      step: 4, title: "MediatR điều phối lệnh sang tầng Business",
+      file: "VnuaCare.Business/Business/HealthCheckupRecords/HealthCheckupRecordCommands/CreateHealthCheckupRecordCommand.cs",
+      func: "_mediator.Send(new CreateHealthCheckupRecordCommand(model))",
+      meaning: "MediatR đóng vai trò trạm trung chuyển nội bộ: tìm kiếm lớp triển khai IRequestHandler<CreateHealthCheckupRecordCommand, Unit>, nhờ DI Container khởi tạo Handler kèm VnuaCareDataContext, ICacheService, Func<IContextAccessor> và gọi hàm Handle().",
+      why: "Giảm sự phụ thuộc (Decoupling): Controller không cần biết chi tiết cách lưu hồ sơ khám, dễ viết Unit Test độc lập cho Handler.",
+      code: `public class CreateHealthCheckupRecordCommand : IRequest<Unit>
+{
+    public CreateHealthCheckupRecordModel Model { get; set; }
+    public CreateHealthCheckupRecordCommand(CreateHealthCheckupRecordModel model) => Model = model;
+}`
+    },
+    {
+      step: 5, title: "Kiểm tra phân quyền RBAC & hợp lệ dữ liệu đầu vào",
+      file: "CreateHealthCheckupRecordCommand.cs (Handler.Handle)",
+      func: "_contextAccessor.Role & Validation Checks",
+      meaning: "Đọc Role từ Claims của người dùng. Chỉ cho phép HEALTH_ADMIN hoặc SUPER_ADMIN lập hồ sơ mới. Sau đó kiểm tra CampaignId > 0, StaffId > 0 và SidCode không được để trống.",
+      why: "Chặn ngay yêu cầu không đủ quyền hoặc dữ liệu rác trước khi mở kết nối truy vấn xuống SQL Server, tiết kiệm tài nguyên CSDL.",
+      code: `var currentUserRole = _contextAccessor.Role;
+if (currentUserRole != Role.HEALTH_ADMIN.ToString() &&
+    currentUserRole != Role.SUPER_ADMIN.ToString())
+{
+    throw new UnauthorizedAccessException("Bạn không có quyền lập hồ sơ khám.");
+}
+if (string.IsNullOrWhiteSpace(model.SidCode))
+    throw new ArgumentException("Mã vạch hồ sơ (SID) không được để trống.");`
+    },
+    {
+      step: 6, title: "Kiểm tra khóa ngoại & trùng lặp bằng AnyAsync",
+      file: "CreateHealthCheckupRecordCommand.cs (Handler.Handle)",
+      func: "_dataContext.VcCheckupCampaigns.AnyAsync() / VcStaffs.AnyAsync()",
+      meaning: "Xác minh Đợt khám và Cán bộ có tồn tại trong CSDL hay không, đồng thời kiểm tra mã vạch SID đã bị trùng với hồ sơ nào trước đó chưa.",
+      why: "AnyAsync biên dịch thành câu lệnh SQL 'IF EXISTS (SELECT 1 FROM ...)'. SQL Server dừng quét ngay khi thấy 1 dòng và chỉ trả về true/false, không kéo dữ liệu nặng qua mạng.",
+      code: `var staffExists = await _dataContext.VcStaffs
+    .AnyAsync(x => x.StaffId == model.StaffId, cancellationToken);
+if (!staffExists)
+    throw new ArgumentException($"Cán bộ ID '{model.StaffId}' không tồn tại.");
+
+var sidExists = await _dataContext.VcHealthCheckupRecords
+    .AnyAsync(x => x.SidCode == model.SidCode, cancellationToken);
+if (sidExists)
+    throw new ArgumentException($"Mã SID '{model.SidCode}' đã tồn tại.");`
+    },
+    {
+      step: 7, title: "Ánh xạ Entity, Lưu SQL Server & Xóa Cache cũ",
+      file: "CreateHealthCheckupRecordCommand.cs & VnuaCareDataContext.cs",
+      func: "AddAsync(record) -> SaveChangesAsync() -> _cacheService.Remove()",
+      meaning: "Khởi tạo thực thể VcHealthCheckupRecords với trạng thái mặc định PENDING, đưa vào Change Tracker của EF Core và gọi SaveChangesAsync() để sinh câu lệnh SQL INSERT trong Transaction. Ngay sau đó xóa Cache danh sách cũ.",
+      why: "Đảm bảo tính toàn vẹn giao dịch (ACID) trong SQL Server và đảm bảo dữ liệu đọc ở các request tiếp theo luôn mới nhất (Cache Consistency).",
+      code: `var record = new VcHealthCheckupRecords {
+    CampaignId = model.CampaignId, StaffId = model.StaffId,
+    SidCode = model.SidCode.Trim(), Status = "PENDING"
+};
+await _dataContext.VcHealthCheckupRecords.AddAsync(record, cancellationToken);
+await _dataContext.SaveChangesAsync(cancellationToken);
+
+_cacheService.Remove(HealthCheckupRecordConstant.BuildCacheKey());
+return Unit.Value;`
+    },
+    {
+      step: 8, title: "Đóng gói ApiResponse<T> & Phản hồi cho Client",
+      file: "VnuaCare.Shared/Helper/ApiControllerBase.cs",
+      func: "Ok(new ApiResponse<T>(...)) hoặc BadRequest(new ApiResponse<object>(...))",
+      meaning: "ExecuteFuntion dừng Stopwatch, tính duration (ms), đóng gói kết quả vào ApiResponse chuẩn HTTP 200 OK. Nếu bất kỳ bước nào ở trên ném ngoại lệ (Exception), khối catch sẽ gom thông báo lỗi và trả về HTTP 400 Bad Request an toàn.",
+      why: "Frontend luôn nhận được cấu trúc JSON nhất quán để hiển thị dữ liệu hoặc thông báo lỗi tiếng Việt rõ ràng mà không bị lỗi ứng dụng.",
+      code: `// Phản hồi thành công (HTTP 200 OK):
+{
+  "traceId": "0HN7UB92KC123:00000001",
+  "data": {},
+  "statusCode": 200,
+  "message": "Success",
+  "duration": 18
+}`
+    }
+  ],
+  read: [
+    {
+      step: 1, title: "Client gửi yêu cầu HTTP GET theo ID hồ sơ",
+      file: "VnuaCare-UI/src/features/profile-manager/services/DiagnosticReportService.js",
+      func: "fetch('/api/v1/diagnosticreports/1?modalityType=ULTRASOUND')",
+      meaning: "Khi người dùng mở Tab '4. CĐHA & Thăm Dò Chức Năng' trong hồ sơ khám ID = 1, Frontend gửi yêu cầu GET kèm Bearer Token để tải danh sách kết quả chẩn đoán hình ảnh.",
+      why: "Tách riêng yêu cầu tải dữ liệu theo từng Tab giúp tải trang nhanh hơn, chỉ tải dữ liệu khi người dùng thực sự mở Tab đó.",
+      code: `GET https://localhost:44310/api/v1/diagnosticreports/1?modalityType=ULTRASOUND
+Authorization: Bearer eyJhbGciOiJIUzI1NiIs...`
+    },
+    {
+      step: 2, title: "Middleware xác thực & Định tuyến vào Controller",
+      file: "VnuaCare.API/Controllers/Business/DiagnosticReportController.cs",
+      func: "GetByRecordId([FromRoute] int recordId, [FromQuery] string? modalityType)",
+      meaning: "Sau khi Middleware xác thực JWT, ASP.NET Core tách tham số recordId = 1 từ đường dẫn Route và modalityType = 'ULTRASOUND' từ Query String truyền vào Action.",
+      why: "Chuẩn hóa tham số tài nguyên chính trong Route và tham số lọc tùy chọn trong Query String.",
+      code: `[HttpGet, Route("{recordId}")]
+public async Task<IActionResult> GetByRecordId(
+    [FromRoute] int recordId, [FromQuery] string? modalityType)
+{
+    return await ExecuteFuntion(async () =>
+        await _mediator.Send(new GetDiagnosticReportsByRecordIdQuery(recordId, modalityType)));
+}`
+    },
+    {
+      step: 3, title: "Tạo khóa Cache & Kiểm tra bộ nhớ đệm (Cache-Aside)",
+      file: "VnuaCare.Business/Business/DiagnosticReports/DiagnosticReportQueries/GetDiagnosticReportsByRecordIdQuery.cs",
+      func: "_cacheService.GetOrCreate<List<DiagnosticReportModel>>(cacheKey, async () => ...)",
+      meaning: "Xây dựng khóa cache duy nhất theo recordId và modalityType (ví dụ: 'diagnostic-reports-1_ULTRASOUND'). Hệ thống kiểm tra trong Redis/RAM trước: nếu có (Cache Hit) thì trả về ngay lập tức mà KHÔNG cần gọi SQL Server.",
+      why: "Giảm thời gian phản hồi xuống chỉ còn vài mili-giây và giảm tải mạnh cho máy chủ cơ sở dữ liệu.",
+      code: `string cacheKey = string.IsNullOrWhiteSpace(request.ModalityType)
+    ? DiagnosticReportConstant.BuildCacheKey(request.RecordId.ToString())
+    : DiagnosticReportConstant.BuildCacheKey($"{request.RecordId}_{request.ModalityType.Trim().ToUpperInvariant()}");
+
+var item = await _cacheService.GetOrCreate<List<DiagnosticReportModel>>(cacheKey, async () => { ... });`
+    },
+    {
+      step: 4, title: "Truy vấn SQL Server bằng VnuaCareReadDataContext + AsNoTracking",
+      file: "GetDiagnosticReportsByRecordIdQuery.cs & VnuaCareReadDataContext.cs",
+      func: "_dataContext.VcDiagnosticReports.AsNoTracking().Include(...).Where(...)",
+      meaning: "Khi chưa có trong Cache (Cache Miss), Handler truy vấn bảng vc_diagnostic_reports qua DbContext Chỉ Đọc, tắt Change Tracker bằng AsNoTracking(), nạp tên bác sĩ đọc & bác sĩ duyệt và lọc theo recordId.",
+      why: "AsNoTracking() bỏ qua bước tạo bản sao theo dõi thực thể trong RAM, tăng tốc độ đọc danh sách gấp 2-3 lần.",
+      code: `var query = _dataContext.VcDiagnosticReports.AsNoTracking()
+    .Include(x => x.ReadingDoctor)
+    .Include(x => x.ApprovingDoctor)
+    .Where(x => x.RecordId == request.RecordId);`
+    },
+    {
+      step: 5, title: "Chiếu dữ liệu sang DTO (Projection) & Lưu vào Cache",
+      file: "GetDiagnosticReportsByRecordIdQuery.cs",
+      func: ".OrderByDescending(x => x.PerformedAt).Select(x => new DiagnosticReportModel {...}).ToListAsync()",
+      meaning: "Sắp xếp phiếu mới nhất lên đầu, dùng Select() chỉ lấy đúng các cột cần thiết ánh xạ sang DiagnosticReportModel. Kết quả nhận được sẽ tự động lưu vào Cache cho các lần gọi sau.",
+      why: "Tránh truyền dữ liệu dư thừa từ các bảng liên kết (như mật khẩu hay toàn bộ bảng bác sĩ) ra ngoài API.",
+      code: `var list = await query
+    .OrderByDescending(x => x.PerformedAt)
+    .Select(x => new DiagnosticReportModel {
+        ReportId = x.ReportId,
+        ExamTitle = x.ExamTitle,
+        Conclusion = x.Conclusion,
+        ReadingDoctorName = x.ReadingDoctor != null ? x.ReadingDoctor.FullName : null
+    }).ToListAsync(cancellationToken);`
+    },
+    {
+      step: 6, title: "Đóng gói ApiResponse<List<DiagnosticReportModel>> trả về Client",
+      file: "VnuaCare.Shared/Helper/ApiControllerBase.cs",
+      func: "Ok(new ApiResponse<List<DiagnosticReportModel>>(...))",
+      meaning: "ApiControllerBase dừng Stopwatch, đóng gói danh sách phiếu chẩn đoán hình ảnh vào trường data của ApiResponse chuẩn HTTP 200 OK và gửi chuỗi JSON về trình duyệt Web.",
+      why: "Frontend nhận JSON, chuyển đổi qua DiagnosticReport.fromApi() để hiển thị trực quan các phân vùng giải phẫu và kết luận trên giao diện.",
+      code: `{
+  "traceId": "0HN7UB92KC123:00000009",
+  "data": [
+    {
+      "reportId": 1, "recordId": 1, "modalityType": "ULTRASOUND",
+      "examTitle": "Siêu âm ổ bụng tổng quát",
+      "conclusion": "Hiện tại chưa thấy hình ảnh bất thường",
+      "readingDoctorName": "Nguyễn Thị Hồng Tuyết"
+    }
+  ],
+  "statusCode": 200, "message": "Success", "duration": 9
+}`
+    }
+  ]
+};
+
+// =========================================================
+// DATA: ALL 64 API ENDPOINTS ACROSS 10 CONTROLLERS
+// =========================================================
+const apisData = [
+  // 1. Authorization (6)
+  { m:"POST", r:"/api/v1/authorization/login", c:"Authorization", h:"UserLoginCommand", d:"Đăng nhập hệ thống, trả về JWT Access Token và Refresh Token" },
+  { m:"POST", r:"/api/v1/authorization/refreshtoken", c:"Authorization", h:"RefreshTokenCommand", d:"Cấp mới Access Token khi hết hạn bằng Refresh Token" },
+  { m:"POST", r:"/api/v1/authorization/logout", c:"Authorization", h:"UserLogoutCommand", d:"Đăng xuất và thu hồi Refresh Token trong CSDL" },
+  { m:"POST", r:"/api/v1/authorization/forgot-password", c:"Authorization", h:"ForgotPasswordCommand", d:"Yêu cầu khôi phục mật khẩu cho tài khoản" },
+  { m:"POST", r:"/api/v1/authorization/reset-password", c:"Authorization", h:"ResetPasswordCommand", d:"Đặt lại mật khẩu mới từ mã xác thực" },
+  { m:"GET",  r:"/api/v1/authorization/check-token", c:"Authorization", h:"CheckTokenQuery", d:"Kiểm tra tính hợp lệ của phiên đăng nhập hiện tại" },
+  // 2. Users (11)
+  { m:"GET",    r:"/api/v1/users/me", c:"User", h:"GetMyProfileQuery", d:"Lấy thông tin hồ sơ cá nhân người đang đăng nhập" },
+  { m:"POST",   r:"/api/v1/users/change-password", c:"User", h:"ChangePasswordCommand", d:"Đổi mật khẩu cá nhân" },
+  { m:"PUT",    r:"/api/v1/users/profile", c:"User", h:"UpdateMyProfileCommand", d:"Cập nhật thông tin hồ sơ cá nhân" },
+  { m:"GET",    r:"/api/v1/users/select", c:"User", h:"GetComboxUserQuery", d:"Lấy danh sách tài khoản rút gọn (Combobox) lọc theo Role" },
+  { m:"GET",    r:"/api/v1/users/roles", c:"User", h:"GetComboxRoleQuery", d:"Lấy danh mục vai trò hệ thống (RBAC)" },
+  { m:"POST",   r:"/api/v1/users/filter", c:"User", h:"GetFilterUserQuery", d:"Lọc, tìm kiếm và phân trang danh sách người dùng" },
+  { m:"GET",    r:"/api/v1/users/{id}", c:"User", h:"GetUserByIdIndex", d:"Xem chi tiết tài khoản người dùng theo ID" },
+  { m:"POST",   r:"/api/v1/users/add", c:"User", h:"CreateUserCommand", d:"Tạo mới tài khoản người dùng" },
+  { m:"PUT",    r:"/api/v1/users/update", c:"User", h:"UpdateUserCommand", d:"Cập nhật thông tin tài khoản người dùng" },
+  { m:"DELETE", r:"/api/v1/users/{id}", c:"User", h:"DeleteUserCommand", d:"Khóa / xóa tài khoản người dùng" },
+  { m:"POST",   r:"/api/v1/users/{id}/reset-password", c:"User", h:"ResetPasswordUserCommand", d:"Quản trị viên cấp lại mật khẩu mặc định cho người dùng" },
+  // 3. Staffs (8)
+  { m:"POST",   r:"/api/v1/staffs/add", c:"Staff", h:"CreateStaffCommand", d:"Thêm mới hồ sơ cán bộ VNUA" },
+  { m:"PUT",    r:"/api/v1/staffs/update", c:"Staff", h:"UpdateStaffCommand", d:"Cập nhật thông tin hồ sơ cán bộ" },
+  { m:"DELETE", r:"/api/v1/staffs/{staffId}", c:"Staff", h:"DeleteStaffCommand", d:"Xóa hồ sơ cán bộ (khóa tài khoản liên kết)" },
+  { m:"GET",    r:"/api/v1/staffs/{id}", c:"Staff", h:"GetStaffByIdIndex", d:"Xem chi tiết thông tin cán bộ theo ID" },
+  { m:"POST",   r:"/api/v1/staffs/filter", c:"Staff", h:"GetFilterStaffQuery", d:"Lọc, tìm kiếm theo từ khóa/khoa và phân trang danh sách cán bộ" },
+  { m:"GET",    r:"/api/v1/staffs/select", c:"Staff", h:"GetComboxStaffQuery", d:"Lấy danh sách cán bộ rút gọn (Combobox)" },
+  { m:"GET",    r:"/api/v1/staffs/departments", c:"Staff", h:"GetComboxDepartmentQuery", d:"Lấy danh mục Khoa / Phòng ban (Combobox)" },
+  { m:"POST",   r:"/api/v1/staffs/import-batch", c:"Staff", h:"ImportrStaffFormExcelCommand", d:"Nhập danh sách cán bộ hàng loạt từ tệp Excel" },
+  // 4. Doctors (7)
+  { m:"POST",   r:"/api/v1/doctors/filter", c:"Doctor", h:"GetFilterDoctorQuery", d:"Lọc, tìm kiếm và phân trang danh sách bác sĩ" },
+  { m:"GET",    r:"/api/v1/doctors/select", c:"Doctor", h:"GetComboxDocTorQuery", d:"Lấy danh sách bác sĩ rút gọn lọc theo chuyên khoa" },
+  { m:"GET",    r:"/api/v1/doctors/specialties", c:"Doctor", h:"GetComboxSpecialtyQuery", d:"Lấy danh mục chuyên khoa y tế (Combobox)" },
+  { m:"GET",    r:"/api/v1/doctors/{id}", c:"Doctor", h:"GetDoctorByIdIndex", d:"Xem chi tiết hồ sơ bác sĩ theo ID" },
+  { m:"POST",   r:"/api/v1/doctors/add", c:"Doctor", h:"CreateDoctorCommand", d:"Thêm mới hồ sơ bác sĩ và liên kết tài khoản" },
+  { m:"PUT",    r:"/api/v1/doctors/update", c:"Doctor", h:"UpdateDoctorCommand", d:"Cập nhật thông tin bác sĩ" },
+  { m:"DELETE", r:"/api/v1/doctors/{doctorId}", c:"Doctor", h:"DeleteDoctorCommand", d:"Xóa hồ sơ bác sĩ (khóa tài khoản)" },
+  // 5. Campaigns (5)
+  { m:"GET",    r:"/api/v1/campaigns/{id}", c:"Campaign", h:"GetCampaignByIdIndex", d:"Xem chi tiết đợt khám sức khỏe theo ID" },
+  { m:"GET",    r:"/api/v1/campaigns/select", c:"Campaign", h:"GetComboxCampaignQuery", d:"Lấy danh sách đợt khám rút gọn lọc theo năm/trạng thái" },
+  { m:"POST",   r:"/api/v1/campaigns/add", c:"Campaign", h:"CreateCampaignCommand", d:"Tạo mới đợt khám sức khỏe định kỳ" },
+  { m:"PUT",    r:"/api/v1/campaigns/update", c:"Campaign", h:"UpdateCampaignCommand", d:"Cập nhật thông tin đợt khám" },
+  { m:"DELETE", r:"/api/v1/campaigns/{id}", c:"Campaign", h:"DeleteCampaignCommand", d:"Xóa đợt khám (chỉ cho phép khi chưa có hồ sơ liên kết)" },
+  // 6. HealthCheckupRecords (9)
+  { m:"GET",    r:"/api/v1/healthcheckuprecords/doctors", c:"HealthCheckupRecord", h:"GetComboxDocTorQuery", d:"Lấy danh mục bác sĩ phục vụ chọn trên giao diện hồ sơ khám" },
+  { m:"GET",    r:"/api/v1/healthcheckuprecords/staffs", c:"HealthCheckupRecord", h:"GetComboxStaffQuery", d:"Lấy danh mục cán bộ phục vụ lập hồ sơ khám" },
+  { m:"GET",    r:"/api/v1/healthcheckuprecords/departments", c:"HealthCheckupRecord", h:"GetComboxDepartmentQuery", d:"Lấy danh mục Khoa / Phòng ban phục vụ bộ lọc hồ sơ" },
+  { m:"GET",    r:"/api/v1/healthcheckuprecords/campaigns", c:"HealthCheckupRecord", h:"GetComboxCampaignQuery", d:"Lấy danh mục Đợt khám phục vụ bộ lọc hồ sơ" },
+  { m:"GET",    r:"/api/v1/healthcheckuprecords/{id}", c:"HealthCheckupRecord", h:"GetHealthCheckupRecordByIdIndex", d:"Lấy chi tiết hồ sơ khám sức khỏe tổng hợp theo ID" },
+  { m:"POST",   r:"/api/v1/healthcheckuprecords/filter", c:"HealthCheckupRecord", h:"GetFilterHealthCheckupRecordQuery", d:"Lọc, tìm kiếm (SID, tên, mã CB) và phân trang danh sách hồ sơ khám" },
+  { m:"POST",   r:"/api/v1/healthcheckuprecords/add", c:"HealthCheckupRecord", h:"CreateHealthCheckupRecordCommand", d:"Tiếp nhận và tạo mới hồ sơ khám sức khỏe (mã SID)" },
+  { m:"PUT",    r:"/api/v1/healthcheckuprecords/update", c:"HealthCheckupRecord", h:"UpdateHealthCheckupRecordCommand", d:"Cập nhật kết luận tổng thể, xếp loại sức khỏe và khuyến nghị" },
+  { m:"DELETE", r:"/api/v1/healthcheckuprecords/{id}", c:"HealthCheckupRecord", h:"DeleteHealthCheckupRecordCommand", d:"Xóa hồ sơ khám sức khỏe" },
+  // 7. VitalSigns (4)
+  { m:"POST",   r:"/api/v1/vitalsigns/add", c:"VitalSigns", h:"CreateVitalSignsCommand", d:"Thêm mới chỉ số sinh tồn & thể lực (tự động tính BMI)" },
+  { m:"PUT",    r:"/api/v1/vitalsigns/update", c:"VitalSigns", h:"UpdateVitalSignsCommand", d:"Cập nhật chỉ số sinh tồn và tính lại BMI" },
+  { m:"DELETE", r:"/api/v1/vitalsigns/{id}", c:"VitalSigns", h:"DeleteVitalSignsCommand", d:"Xóa bản ghi chỉ số sinh tồn" },
+  { m:"GET",    r:"/api/v1/vitalsigns/{recordId}", c:"VitalSigns", h:"GetVitalSignsByRecordIdQuery", d:"Lấy chỉ số thể lực & sinh tồn theo ID hồ sơ khám" },
+  // 8. InternalMedicine (4)
+  { m:"POST",   r:"/api/v1/internalmedicines/add", c:"InternalMedicine", h:"CreateInternalMedicineExamCommand", d:"Lưu kết quả khám Nội khoa 6 hệ cơ quan (hỗ trợ Upsert)" },
+  { m:"PUT",    r:"/api/v1/internalmedicines/update", c:"InternalMedicine", h:"UpdateInternalMedicineExamCommand", d:"Cập nhật kết quả khám Nội khoa" },
+  { m:"DELETE", r:"/api/v1/internalmedicines/{id}", c:"InternalMedicine", h:"DeleteInternalMedicineExamCommand", d:"Xóa bản ghi khám Nội khoa" },
+  { m:"GET",    r:"/api/v1/internalmedicines/{recordId}", c:"InternalMedicine", h:"GetInternalMedicineExamByRecordIdQuery", d:"Lấy chi tiết kết quả khám Nội khoa theo ID hồ sơ" },
+  // 9. SpecialistExams (4)
+  { m:"POST",   r:"/api/v1/specialistexams/add", c:"SpecialistExam", h:"CreateSpecialistExamCommand", d:"Lưu kết quả khám chuyên khoa lẻ Mắt/TMH/RHM/Da liễu/Ngoại/Sản (hỗ trợ Upsert)" },
+  { m:"PUT",    r:"/api/v1/specialistexams/update", c:"SpecialistExam", h:"UpdateSpecialistExamCommand", d:"Cập nhật kết quả khám chuyên khoa lẻ" },
+  { m:"DELETE", r:"/api/v1/specialistexams/{id}", c:"SpecialistExam", h:"DeleteSpecialistExamCommand", d:"Xóa kết quả khám chuyên khoa lẻ" },
+  { m:"GET",    r:"/api/v1/specialistexams/{recordId}", c:"SpecialistExam", h:"GetSpecialistExamsByRecordIdQuery", d:"Lấy danh sách kết quả các chuyên khoa lẻ của hồ sơ (lọc theo specialtyType)" },
+  // 10. DiagnosticReports (6)
+  { m:"POST",   r:"/api/v1/diagnosticreports/add", c:"DiagnosticReport", h:"CreateDiagnosticReportCommand", d:"Thêm mới phiếu kết quả CĐHA (Siêu âm, X-quang, ECG, Nội soi, CT, MRI)" },
+  { m:"PUT",    r:"/api/v1/diagnosticreports/update", c:"DiagnosticReport", h:"UpdateDiagnosticReportCommand", d:"Cập nhật phiếu kết quả chẩn đoán hình ảnh" },
+  { m:"DELETE", r:"/api/v1/diagnosticreports/{id}", c:"DiagnosticReport", h:"DeleteDiagnosticReportCommand", d:"Xóa phiếu kết quả chẩn đoán hình ảnh" },
+  { m:"GET",    r:"/api/v1/diagnosticreports/{recordId}", c:"DiagnosticReport", h:"GetDiagnosticReportsByRecordIdQuery", d:"Lấy danh sách phiếu CĐHA của hồ sơ (lọc tùy chọn theo modalityType)" },
+  { m:"GET",    r:"/api/v1/diagnosticreports/detail/{id}", c:"DiagnosticReport", h:"GetDiagnosticReportByIdIndex", d:"Lấy chi tiết 1 phiếu CĐHA theo reportId" },
+  { m:"POST",   r:"/api/v1/diagnosticreports/filter", c:"DiagnosticReport", h:"GetFilterDiagnosticReportQuery", d:"Lọc, tìm kiếm và phân trang danh sách phiếu CĐHA toàn hệ thống" }
+];
+
+// =========================================================
+// DATA: 12 ENTITIES
+// =========================================================
+const entitiesData = [
+  { e:"VcUsers", t:"vc_users", pk:"user_id", fk:"-", n:"Tài khoản đăng nhập, mật khẩu BCrypt, vai trò RBAC và Refresh Token." },
+  { e:"VcDepartments", t:"vc_departments", pk:"department_id", fk:"-", n:"Danh mục Khoa / Viện / Phòng ban trực thuộc Học viện." },
+  { e:"VcSpecialties", t:"vc_specialties", pk:"specialty_id", fk:"-", n:"Danh mục Chuyên khoa y tế (Nội, Mắt, TMH, RHM, Da liễu, Ngoại, Sản...)." },
+  { e:"VcStaffs", t:"vc_staffs", pk:"staff_id", fk:"user_id, department_id", n:"Hồ sơ Cán bộ - Giảng viên tham gia khám sức khỏe định kỳ." },
+  { e:"VcDoctors", t:"vc_doctors", pk:"doctor_id", fk:"user_id, specialty_id", n:"Hồ sơ Bác sĩ thực hiện khám, đọc kết quả và ký kết luận." },
+  { e:"VcCheckupCampaigns", t:"vc_checkup_campaigns", pk:"campaign_id", fk:"-", n:"Kế hoạch các đợt khám sức khỏe định kỳ hàng năm và bệnh viện đối tác." },
+  { e:"VcCampaignRegistrations", t:"vc_campaign_registrations", pk:"registration_id", fk:"campaign_id, staff_id", n:"Danh sách đăng ký lịch khám của cán bộ theo từng đợt." },
+  { e:"VcHealthCheckupRecords", t:"vc_health_checkup_records", pk:"record_id", fk:"campaign_id, staff_id, concluded_by_doctor_id", n:"Phiếu khám tổng hợp trung tâm (mã SID, tiền sử, xếp loại, kết luận, trạng thái)." },
+  { e:"VcVitalSigns", t:"vc_vital_signs", pk:"vital_sign_id", fk:"record_id, measured_by", n:"Chỉ số thể lực và sinh tồn tại bàn đón tiếp (Chiều cao, cân nặng, BMI, huyết áp, SpO2)." },
+  { e:"VcInternalMedicineExams", t:"vc_internal_medicine_exams", pk:"internal_exam_id", fk:"record_id, examining_doctor_id (NULL)", n:"Kết quả khám Nội khoa 6 hệ cơ quan. ExaminingDoctorId hỗ trợ nullable khớp SQL." },
+  { e:"VcSpecialistExams", t:"vc_specialist_exams", pk:"specialist_exam_id", fk:"record_id, examining_doctor_id (NULL)", n:"Kết quả khám các chuyên khoa lẻ theo SpecialtyType. ExaminingDoctorId hỗ trợ nullable khớp SQL." },
+  { e:"VcDiagnosticReports", t:"vc_diagnostic_reports", pk:"report_id", fk:"record_id, reading_doctor_id (NULL), approving_doctor_id (NULL)", n:"Kết quả Chẩn đoán hình ảnh & Thăm dò chức năng (Siêu âm, X-quang, ECG, Nội soi, CT, MRI)." }
+];
+
+// =========================================================
+// UI LOGIC: NAVIGATION & THEME
+// =========================================================
+const navBtns = document.querySelectorAll('.nav-btn');
+const sections = document.querySelectorAll('.section');
+const bcTitle = document.getElementById('bcTitle');
+const sidebar = document.getElementById('sidebar');
+
+navBtns.forEach(btn => {
+  btn.addEventListener('click', () => {
+    const target = btn.dataset.sec;
+    navBtns.forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    sections.forEach(s => s.classList.remove('active'));
+    document.getElementById('sec-' + target).classList.add('active');
+    bcTitle.textContent = btn.querySelector('span').textContent;
+    sidebar.classList.remove('open');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+});
+
+document.getElementById('menuToggle').addEventListener('click', () => {
+  sidebar.classList.toggle('open');
+});
+
+const themeBtn = document.getElementById('themeToggle');
+themeBtn.addEventListener('click', () => {
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  themeBtn.textContent = isDark ? 'Chế độ Tối' : 'Chế độ Sáng';
+});
+
+// =========================================================
+// SECTION 1: RENDER 5 LAYERS
+// =========================================================
+const layerStackEl = document.getElementById('layerStack');
+const layerDetailEl = document.getElementById('layerDetail');
+
+function renderLayerDetail(idx) {
+  const l = layersData[idx];
+  document.querySelectorAll('.layer-box').forEach((el, i) => el.classList.toggle('active', i === idx));
+  layerDetailEl.innerHTML = `
+    <div class="kicker" style="margin-bottom:8px;">Chi tiết tầng kiến trúc</div>
+    <h3 style="margin:0 0 8px; font-size:16.5px;">${l.name}</h3>
+    <p style="color:var(--text-secondary); margin-bottom:12px;">${l.summary}</p>
+    <div style="font-size:12px; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Phụ thuộc vào (Dependencies):</div>
+    <div class="tag-row">${l.deps.map(d => `<span class="tag">${d}</span>`).join('')}</div>
+    <div style="font-size:12px; font-weight:700; color:var(--text-muted); text-transform:uppercase; margin-bottom:6px;">Trách nhiệm chính:</div>
+    <ul class="clean-list">${l.responsibilities.map(r => `<li>${r}</li>`).join('')}</ul>
+    <div style="font-size:12px; font-weight:700; color:var(--text-muted); text-transform:uppercase; margin-top:12px;">Tệp tiêu biểu:</div>
+    <div class="tag-row">${l.keyFiles.map(f => `<span class="tag">${f}</span>`).join('')}</div>
+  `;
+}
+
+layersData.forEach((l, i) => {
+  const div = document.createElement('div');
+  div.className = 'layer-box' + (i === 0 ? ' active' : '');
+  div.innerHTML = `<div class="layer-name"><span>${l.name}</span><span style="font-size:12px; color:var(--primary-text);">${l.files}</span></div><div class="layer-meta">${l.summary.slice(0, 92)}...</div>`;
+  div.addEventListener('click', () => renderLayerDetail(i));
+  layerStackEl.appendChild(div);
+});
+renderLayerDetail(0);
+
+// =========================================================
+// SECTION 2: INTERACTIVE FILE TREE
+// =========================================================
+const projectChipsEl = document.getElementById('projectChips');
+const treePanelEl = document.getElementById('treePanel');
+const inspectorPanelEl = document.getElementById('inspectorPanel');
+let activeProject = 'ALL';
+
+const projectsList = [
+  { id: 'ALL', label: 'Tất cả (5 Projects)' },
+  { id: 'API', label: 'VnuaCare.API (11)' },
+  { id: 'Business', label: 'VnuaCare.Business (85)' },
+  { id: 'Data', label: 'VnuaCare.Data (14)' },
+  { id: 'Infrastructure', label: 'VnuaCare.Infrastructure (2)' },
+  { id: 'Shared', label: 'VnuaCare.Shared (12)' }
+];
+
+function renderInspector(file) {
+  inspectorPanelEl.innerHTML = `
+    <span class="kicker">${file.layer}</span>
+    <h2 style="font-size:19px; margin-bottom:4px;">${file.name}</h2>
+    <div style="font-size:13px; color:var(--primary-text); font-weight:600;">${file.role}</div>
+    <div class="path-box">${file.path}</div>
+    <div class="info-box" style="margin-bottom:12px;">
+      <div class="info-box-title">Chức năng & Nội dung bên trong</div>
+      <p style="margin:0; color:var(--text-secondary); font-size:13.5px;">${file.desc}</p>
+    </div>
+    <div class="info-box">
+      <div class="info-box-title">Tại sao cần tách tệp tin này?</div>
+      <p style="margin:0; color:var(--text-secondary); font-size:13.5px;">${file.why}</p>
+    </div>
+  `;
+}
+
+function renderTree() {
+  treePanelEl.innerHTML = '';
+  let firstFile = null;
+  fileTreeData
+    .filter(g => activeProject === 'ALL' || g.project === activeProject)
+    .forEach(group => {
+      const grp = document.createElement('div');
+      grp.className = 'tree-group';
+      const head = document.createElement('button');
+      head.className = 'tree-folder';
+      head.innerHTML = `<span>${group.folder}</span><span class="nav-pill">${group.files.length} mục</span>`;
+      const children = document.createElement('div');
+      children.className = 'tree-children';
+
+      head.addEventListener('click', () => {
+        children.style.display = children.style.display === 'none' ? 'block' : 'none';
+      });
+
+      group.files.forEach(file => {
+        const fBtn = document.createElement('button');
+        fBtn.className = 'tree-file';
+        fBtn.innerHTML = `<span>${file.name}</span><span style="font-family:var(--font-sans); font-size:11px; color:var(--text-muted);">${file.project || group.project}</span>`;
+        fBtn.addEventListener('click', () => {
+          document.querySelectorAll('.tree-file').forEach(x => x.classList.remove('active'));
+          fBtn.classList.add('active');
+          renderInspector(file);
+        });
+        if (!firstFile) {
+          firstFile = { file, btn: fBtn };
+        }
+        children.appendChild(fBtn);
+      });
+
+      grp.appendChild(head);
+      grp.appendChild(children);
+      treePanelEl.appendChild(grp);
+    });
+
+  if (firstFile) {
+    firstFile.btn.classList.add('active');
+    renderInspector(firstFile.file);
+  }
+}
+
+projectsList.forEach(p => {
+  const chip = document.createElement('button');
+  chip.className = 'chip' + (p.id === 'ALL' ? ' active' : '');
+  chip.textContent = p.label;
+  chip.addEventListener('click', () => {
+    activeProject = p.id;
+    document.querySelectorAll('#projectChips .chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    renderTree();
+  });
+  projectChipsEl.appendChild(chip);
+});
+renderTree();
+
+// =========================================================
+// SECTION 3: CODING CONVENTIONS
+// =========================================================
+const convTabsEl = document.getElementById('conventionTabs');
+const convBodyEl = document.getElementById('conventionBody');
+
+function escapeHtml(str) {
+  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function renderConvention(idx) {
+  const c = conventionsData[idx];
+  document.querySelectorAll('#conventionTabs .chip').forEach((el, i) => el.classList.toggle('active', i === idx));
+  convBodyEl.innerHTML = `
+    <h2>${c.title}</h2>
+    <p>${c.desc}</p>
+    <ul class="clean-list" style="margin-bottom:14px;">${c.points.map(p => `<li>${p}</li>`).join('')}</ul>
+    <div class="code-wrap">
+      <button class="copy-btn" onclick="copyCode(this)">Sao chép</button>
+      <pre><code>${escapeHtml(c.code)}</code></pre>
+    </div>
+  `;
+}
+
+conventionsData.forEach((c, i) => {
+  const btn = document.createElement('button');
+  btn.className = 'chip' + (i === 0 ? ' active' : '');
+  btn.textContent = c.title;
+  btn.addEventListener('click', () => renderConvention(i));
+  convTabsEl.appendChild(btn);
+});
+renderConvention(0);
+
+window.copyCode = function(btn) {
+  const code = btn.nextElementSibling.textContent;
+  navigator.clipboard.writeText(code).then(() => {
+    btn.textContent = 'Đã chép';
+    setTimeout(() => { btn.textContent = 'Sao chép'; }, 1500);
+  });
+};
+
+// =========================================================
+// SECTION 4: WORKFLOW STEPPER
+// =========================================================
+let currentFlow = 'write';
+let currentStep = 0;
+let autoTimer = null;
+
+const stepDotsEl = document.getElementById('stepDots');
+const stepCardEl = document.getElementById('stepCard');
+const flowWriteBtn = document.getElementById('flowWriteBtn');
+const flowReadBtn = document.getElementById('flowReadBtn');
+const autoPlayBtn = document.getElementById('autoPlayBtn');
+
+function stopAuto() {
+  if (autoTimer) {
+    clearInterval(autoTimer);
+    autoTimer = null;
+    autoPlayBtn.textContent = 'Tự động chạy';
+  }
+}
+
+function renderStep() {
+  const steps = workflows[currentFlow];
+  const s = steps[currentStep];
+
+  stepDotsEl.innerHTML = '';
+  steps.forEach((item, idx) => {
+    const dot = document.createElement('button');
+    dot.className = 'step-dot' + (idx === currentStep ? ' active' : '');
+    dot.textContent = item.step;
+    dot.title = item.title;
+    dot.addEventListener('click', () => { stopAuto(); currentStep = idx; renderStep(); });
+    stepDotsEl.appendChild(dot);
+  });
+
+  stepCardEl.innerHTML = `
+    <span class="kicker">Bước ${s.step} / ${steps.length}</span>
+    <h2 style="font-size:20px; margin-bottom:6px;">${s.title}</h2>
+    <div class="path-box" style="margin-bottom:14px;">
+      <strong>Tệp thực thi:</strong> ${s.file}<br>
+      <strong>Hàm / Lệnh chính:</strong> ${escapeHtml(s.func)}
+    </div>
+    <div class="info-grid-2">
+      <div class="info-box">
+        <div class="info-box-title">Hàm này có ý nghĩa gì?</div>
+        <p style="margin:0; font-size:13.5px; color:var(--text-secondary);">${s.meaning}</p>
+      </div>
+      <div class="info-box">
+        <div class="info-box-title">Tại sao lại dùng thiết kế này?</div>
+        <p style="margin:0; font-size:13.5px; color:var(--text-secondary);">${s.why}</p>
+      </div>
+    </div>
+    <div class="code-wrap">
+      <button class="copy-btn" onclick="copyCode(this)">Sao chép</button>
+      <pre><code>${escapeHtml(s.code)}</code></pre>
+    </div>
+  `;
+}
+
+flowWriteBtn.addEventListener('click', () => {
+  stopAuto();
+  currentFlow = 'write';
+  currentStep = 0;
+  flowWriteBtn.classList.add('active');
+  flowReadBtn.classList.remove('active');
+  renderStep();
+});
+
+flowReadBtn.addEventListener('click', () => {
+  stopAuto();
+  currentFlow = 'read';
+  currentStep = 0;
+  flowReadBtn.classList.add('active');
+  flowWriteBtn.classList.remove('active');
+  renderStep();
+});
+
+document.getElementById('prevStepBtn').addEventListener('click', () => {
+  stopAuto();
+  const len = workflows[currentFlow].length;
+  currentStep = (currentStep - 1 + len) % len;
+  renderStep();
+});
+
+document.getElementById('nextStepBtn').addEventListener('click', () => {
+  stopAuto();
+  const len = workflows[currentFlow].length;
+  currentStep = (currentStep + 1) % len;
+  renderStep();
+});
+
+autoPlayBtn.addEventListener('click', () => {
+  if (autoTimer) {
+    stopAuto();
+  } else {
+    autoPlayBtn.textContent = 'Dừng chạy';
+    autoTimer = setInterval(() => {
+      const len = workflows[currentFlow].length;
+      currentStep = (currentStep + 1) % len;
+      renderStep();
+    }, 3200);
+  }
+});
+
+renderStep();
+
+// =========================================================
+// SECTION 5: 64 API ENDPOINTS TABLE
+// =========================================================
+const apiSearchEl = document.getElementById('apiSearch');
+const apiModuleEl = document.getElementById('apiModuleFilter');
+const apiMethodEl = document.getElementById('apiMethodFilter');
+const apiTableBodyEl = document.getElementById('apiTableBody');
+const apiCountLabelEl = document.getElementById('apiCountLabel');
+
+const uniqueModules = ['ALL', ...new Set(apisData.map(a => a.c))];
+uniqueModules.forEach(m => {
+  const opt = document.createElement('option');
+  opt.value = m;
+  opt.textContent = m === 'ALL' ? 'Tất cả 10 Phân hệ' : `${m}Controller`;
+  apiModuleEl.appendChild(opt);
+});
+
+function renderApis() {
+  const q = apiSearchEl.value.trim().toLowerCase();
+  const mod = apiModuleEl.value;
+  const met = apiMethodEl.value;
+
+  const filtered = apisData.filter(a => {
+    if (mod !== 'ALL' && a.c !== mod) return false;
+    if (met !== 'ALL' && a.m !== met) return false;
+    if (q && !(a.r.toLowerCase().includes(q) || a.d.toLowerCase().includes(q) || a.h.toLowerCase().includes(q) || a.c.toLowerCase().includes(q))) return false;
+    return true;
+  });
+
+  apiCountLabelEl.textContent = `Hiển thị ${filtered.length} / ${apisData.length} endpoints`;
+  apiTableBodyEl.innerHTML = filtered.map(a => `
+    <tr>
+      <td><span class="method m-${a.m}">${a.m}</span></td>
+      <td><code class="inline">${a.r}</code></td>
+      <td><strong>${a.c}</strong></td>
+      <td><code class="inline">${a.h}</code></td>
+      <td style="color:var(--text-secondary);">${a.d}</td>
+    </tr>
+  `).join('');
+}
+
+apiSearchEl.addEventListener('input', renderApis);
+apiModuleEl.addEventListener('change', renderApis);
+apiMethodEl.addEventListener('change', renderApis);
+renderApis();
+
+// =========================================================
+// SECTION 6: 12 ENTITIES TABLE
+// =========================================================
+document.getElementById('entityTableBody').innerHTML = entitiesData.map(item => `
+  <tr>
+    <td><strong>${item.e}.cs</strong></td>
+    <td><code class="inline">${item.t}</code></td>
+    <td><code class="inline">${item.pk}</code></td>
+    <td style="font-family:var(--font-mono); font-size:12px; color:var(--text-muted);">${item.fk}</td>
+    <td style="color:var(--text-secondary);">${item.n}</td>
+  </tr>
+`).join('');
+</script>
+</body>
+</html>

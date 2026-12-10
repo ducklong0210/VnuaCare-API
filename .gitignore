@@ -146,7 +146,7 @@ ServiceFabricBackup/
 *.sln.iml
 
 # Documentation
-docs/
+# docs/
 
 # Secrets & Environment files (KHÔNG push mật khẩu/token lên GitHub)
 .env

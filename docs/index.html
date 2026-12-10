@@ -1,0 +1,1483 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VnuaCare-API • Cổng Tra Cứu Kỹ Thuật & Kiến Trúc Mã Nguồn</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%23059669%22/><text x=%2250%22 y=%2265%22 font-size=%2250%22 font-weight=%22bold%22 text-anchor=%22middle%22 fill=%22white%22 font-family=%22sans-serif%22>VC</text></svg>">
+</head>
+<body>
+
+  <!-- Ambient Light Background Effects -->
+  <div class="ambient-glow"></div>
+  <div class="ambient-glow-2"></div>
+
+  <div class="app-layout">
+    <!-- Mobile Sidebar Backdrop Overlay -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <a href="#" class="brand">
+          <div class="brand-icon">VC</div>
+          <div class="brand-text">
+            <h2>VnuaCare-API</h2>
+            <span>Cổng Tài Liệu Kỹ Thuật</span>
+          </div>
+        </a>
+      </div>
+
+      <div class="sidebar-search">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <input type="text" id="searchInput" placeholder="Tìm kiếm nhanh... (Ctrl+K)">
+          <span class="search-badge">⌘K</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-group-title">Tổng quan & Kiến trúc</div>
+        <a class="nav-item active" data-target="sec-overview">
+          <span class="nav-text">Tổng quan Hệ thống</span>
+        </a>
+        <a class="nav-item" data-target="sec-easy">
+          <span class="nav-text">Nguyên Lý Hoạt Động & Lý Thuyết</span>
+        </a>
+        <a class="nav-item" data-target="sec-trace">
+          <span class="nav-text">Lần Vết Code: Từ Đâu Tới Đâu</span>
+        </a>
+        <a class="nav-item" data-target="sec-architecture">
+          <span class="nav-text">Tổng Hợp Mô Hình & Vận Hành (Có Giải Thích Thuật Ngữ)</span>
+        </a>
+        <a class="nav-item" data-target="sec-folders">
+          <span class="nav-text">Bản Đồ Thư Mục Dự Án</span>
+        </a>
+        <a class="nav-item" data-target="sec-codepointers">
+          <span class="nav-text">Tra Cứu Vị Trí Code</span>
+        </a>
+
+        <div class="nav-group-title">Trọng tâm Kỹ thuật</div>
+        <a class="nav-item" data-target="sec-token">
+          <span class="nav-text">Token, JWT &amp; Refresh</span>
+        </a>
+        <a class="nav-item" data-target="sec-cache">
+          <span class="nav-text">Cache Đa Tầng (In-Memory &amp; Redis)</span>
+        </a>
+        <a class="nav-item" data-target="sec-anyasync">
+          <span class="nav-text">EF Core, LINQ &amp; AnyAsync</span>
+        </a>
+        <a class="nav-item" data-target="sec-pdf">
+          <span class="nav-text">Xuất &amp; In Sổ Khám PDF (QuestPDF)</span>
+        </a>
+        <a class="nav-item" data-target="sec-email">
+          <span class="nav-text">Gửi Email (MailKit) &amp; Cảnh Báo</span>
+        </a>
+        <a class="nav-item" data-target="sec-audit">
+          <span class="nav-text">Nhật Ký Chỉnh Sửa (Audit Log)</span>
+        </a>
+        <a class="nav-item" data-target="sec-modules">
+          <span class="nav-text">14 Phân Hệ CQRS (Commands &amp; Queries)</span>
+        </a>
+
+        <div class="nav-group-title">Cơ sở Dữ liệu &amp; Luồng API</div>
+        <a class="nav-item" data-target="sec-database">
+          <span class="nav-text">CSDL Toàn bộ 25 Bảng</span>
+        </a>
+        <a class="nav-item" data-target="sec-catalog">
+          <span class="nav-text">Danh Mục 79 API &amp; Lệnh CQRS</span>
+        </a>
+        <a class="nav-item" data-target="sec-lifecycle">
+          <span class="nav-text">Vòng đời Request &amp; Response</span>
+        </a>
+
+        <div class="nav-group-title">Lộ trình & Định hướng</div>
+        <a class="nav-item" data-target="sec-roadmap">
+          <span class="nav-text">Kế Hoạch & Lộ Trình Tiếp Theo</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div>
+          <span style="font-size: 11px; color: var(--text-muted); display: block;">Phiên bản Nền tảng</span>
+          <span class="version-pill">.NET 11 • CQRS • EF Core</span>
+        </div>
+        <span class="badge-tag badge-green" style="font-size: 11px;">Production Ready</span>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="main-wrapper">
+      <!-- Top Sticky Header -->
+      <header class="top-header">
+        <div class="header-left">
+          <button class="mobile-menu-btn" id="mobileMenuBtn">☰</button>
+          <div class="breadcrumb">
+            <span>VnuaCare Docs</span>
+            <span>/</span>
+            <span class="current" id="breadcrumbCurrent">Tổng quan Hệ thống</span>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button class="theme-toggle" id="themeToggleBtn" title="Chuyển chế độ sáng/tối">
+            <span id="themeIcon" style="font-size: 12px; font-weight: 700;">Giao diện Sáng</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Body Container -->
+      <main class="content-body">
+
+        <!-- ============================================== -->
+        <!-- SECTION 1: OVERVIEW -->
+        <!-- ============================================== -->
+        <section class="doc-section active" id="sec-overview">
+          <div class="hero-banner">
+            <div class="hero-badge">KIẾN TRÚC DOANH NGHIỆP • CLEAN ARCHITECTURE</div>
+            <h1 class="hero-title">Hệ thống Quản lý Khám Sức Khỏe Định Kỳ<br><span style="color: var(--primary);">Học viện Nông nghiệp Việt Nam (VNUA)</span></h1>
+            <p class="hero-desc">
+              Giải pháp Backend Web API hiệu năng cao theo chuẩn <strong>Clean Architecture 5 tầng</strong>, sử dụng <strong>CQRS + MediatR</strong> thay thế hoàn toàn Stored Procedure / SQL thuần, tách biệt <strong>Dual DbContext</strong> (EF Core LINQ), bộ nhớ đệm đa tầng <strong>In-Memory / Redis Cache</strong>, xuất sổ khám A4 bằng <strong>QuestPDF</strong>, gửi cảnh báo qua <strong>MailKit SMTP</strong> và tự động ghi vết chỉnh sửa qua <strong>AuditLogSaveChangesInterceptor</strong>.
+            </p>
+
+            <div class="hero-stats">
+              <div class="stat-card">
+                <div class="stat-number">5</div>
+                <div class="stat-label">Projects Phân Tầng</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-number">14</div>
+                <div class="stat-label">Controllers / Phân Hệ</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-number">25</div>
+                <div class="stat-label">Bảng CSDL (17 Entities)</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-number">79</div>
+                <div class="stat-label">Endpoints CQRS RESTful</div>
+              </div>
+            </div>
+          </div>
+
+          <h2 style="font-size: 22px; font-weight: 800; margin-bottom: 20px;">Lối Tắt Khám Phá Tài Liệu</h2>
+          <div class="grid-3" style="margin-bottom: 16px;">
+            <div class="card shortcut-card shortcut-emerald" onclick="switchSection('sec-catalog')" style="cursor: pointer;">
+              <div class="card-title" style="color: var(--primary);">Danh Mục 79 API &amp; Lệnh CQRS</div>
+              <p style="color: var(--text-sub); font-size: 13.5px;">Tra cứu toàn bộ 79 Endpoints thuộc 14 Controllers kèm đúng tên Command/Query MediatR, quyền RBAC và mã EF Core LINQ thay cho SQL thuần.</p>
+            </div>
+            <div class="card shortcut-card shortcut-cyan" onclick="switchSection('sec-pdf')" style="cursor: pointer;">
+              <div class="card-title" style="color: var(--cyan);">Xuất &amp; In Sổ Khám PDF (QuestPDF)</div>
+              <p style="color: var(--text-sub); font-size: 13.5px;">Giải thích trọn luồng ExportHealthCheckupPdfQuery chống IDOR, gom 5 phân hệ khám, dịch 32 khóa JSON CĐHA và vẽ bản in A4 đa nền tảng.</p>
+            </div>
+            <div class="card shortcut-card shortcut-purple" onclick="switchSection('sec-email')" style="cursor: pointer;">
+              <div class="card-title" style="color: var(--purple);">Gửi Email (MailKit) &amp; Cảnh Báo</div>
+              <p style="color: var(--text-sub); font-size: 13.5px;">Chi tiết SMTP Port 587 STARTTLS, gửi cảnh báo sức khỏe suy giảm đa năm, cấp OTP quên mật khẩu và tự động ghi nhật ký vc_email_logs.</p>
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="card" onclick="switchSection('sec-audit')" style="cursor: pointer;">
+              <div class="card-title">Nhật Ký Chỉnh Sửa (Audit Log)</div>
+              <p style="color: var(--text-sub); font-size: 13.5px;">Cơ chế 2 pha AuditLogSaveChangesInterceptor tự động ghi vết CREATE/UPDATE/DELETE, lọc cột đổi thật và che mật khẩu vào vc_audit_logs.</p>
+            </div>
+            <div class="card" onclick="switchSection('sec-cache')" style="cursor: pointer;">
+              <div class="card-title">Cache Đa Tầng (In-Memory &amp; Redis)</div>
+              <p style="color: var(--text-sub); font-size: 13.5px;">Chuyển đổi linh hoạt InMemoryCacheService / RedisCacheService qua cấu hình, CacheController quản trị và cơ chế Fallback SQL Server.</p>
+            </div>
+            <div class="card" onclick="switchSection('sec-modules')" style="cursor: pointer;">
+              <div class="card-title">14 Phân Hệ Nghiệp Vụ CQRS</div>
+              <p style="color: var(--text-sub); font-size: 13.5px;">Khám phá toàn bộ Commands (Ghi) &amp; Queries (Đọc) từ Hồ sơ khám, Sinh hiệu, Nội khoa, Chuyên khoa, CĐHA, Xét nghiệm đến Audit &amp; Email.</p>
+            </div>
+          </div>
+
+          <div class="grid-3" style="margin-top: 16px;">
+            <div class="card" onclick="switchSection('sec-trace')" style="cursor: pointer;">
+              <div class="card-title">Lần Vết Code: Từ Đâu Tới Đâu</div>
+              <p style="color: var(--text-sub); font-size: 13.5px;">Bản đồ kết nối 6 mắt xích từ Client -> Controller -> MediatR -> Dual DbContext -> Interceptor/PDF/Email.</p>
+            </div>
+            <div class="card" onclick="switchSection('sec-token')" style="cursor: pointer;">
+              <div class="card-title">Token, JWT &amp; Refresh Rotation</div>
+              <p style="color: var(--text-sub); font-size: 13.5px;">Cơ chế Access Token (120 phút), Refresh Token Rotation (7 ngày), BCrypt băm mật khẩu và IContextAccessor trích xuất UserId, Role, IP.</p>
+            </div>
+            <div class="card" onclick="switchSection('sec-database')" style="cursor: pointer;">
+              <div class="card-title">CSDL Toàn Bộ 25 Bảng</div>
+              <p style="color: var(--text-sub); font-size: 13.5px;">Tra cứu chi tiết 25 bảng SQL Server (bao gồm vc_email_logs, vc_audit_logs, 5 bảng lâm sàng &amp; xét nghiệm) kèm khóa chính, khóa ngoại.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- SECTION 2: MASTER ARCHITECTURE & OPERATIONAL SYNTHESIS -->
+        <!-- ============================================== -->
+        <section class="doc-section" id="sec-architecture">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
+            <div>
+              <h1 style="font-size: 28px; font-weight: 800; margin-bottom: 8px;">Tổng Hợp Mô Hình Kiến Trúc & Cơ Chế Hoạt Động (Kèm Chú Giải Thuật Ngữ)</h1>
+              <p style="color: var(--text-sub); font-size: 15px; max-width: 950px;">
+                Định danh toàn diện mô hình kiến trúc đang được áp dụng trong <strong>VnuaCare-API</strong>: Clean Architecture 5 tầng, CQRS với MediatR In-Process Bus, Dual DbContext (Write/Read), Bộ nhớ đệm Cache-Aside Redis, Cơ chế bảo mật JWT Stateless &amp; Token Rotation, cùng Phễu thực thi chuẩn hóa <code>ExecuteFuntion</code>. Mọi thuật ngữ cốt lõi đều được chú giải rõ nguồn gốc và cách chạy.
+              </p>
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center;">
+              <span class="badge-tag badge-green" style="font-size: 13px; padding: 6px 12px;">Clean Architecture 5 Tầng</span>
+              <span class="badge-tag badge-blue" style="font-size: 13px; padding: 6px 12px;">CQRS + MediatR</span>
+            </div>
+          </div>
+
+          <!-- 6 Core Architecture Identity Cards -->
+          <div class="arch-identity-grid">
+            <div class="arch-identity-card">
+              <div class="arch-identity-tag">1. TỔNG THỂ</div>
+              <div class="arch-identity-title">Clean Architecture (5 Tầng)</div>
+              <div class="arch-identity-desc">Phân lập 5 Projects riêng biệt. Tầng ngoài phụ thuộc tầng trong theo nguyên lý Đảo ngược phụ thuộc (Dependency Inversion). Business Core cô lập hoàn toàn.</div>
+            </div>
+            <div class="arch-identity-card">
+              <div class="arch-identity-tag" style="color:#c084fc; border-color:rgba(168,85,247,0.3); background:rgba(168,85,247,0.1);">2. ĐIỀU PHỐI</div>
+              <div class="arch-identity-title">CQRS &amp; MediatR Bus</div>
+              <div class="arch-identity-desc">Tách rẽ tuyệt đối giữa Commands (Ghi dữ liệu) và Queries (Đọc dữ liệu). MediatR đóng vai trò xe buýt nội trình kết nối lỏng Controller và Handler.</div>
+            </div>
+            <div class="arch-identity-card">
+              <div class="arch-identity-tag" style="color:#fbbf24; border-color:rgba(245,158,11,0.3); background:rgba(245,158,11,0.1);">3. DỮ LIỆU</div>
+              <div class="arch-identity-title">Dual DbContext (EF Core 9)</div>
+              <div class="arch-identity-desc">Tách rẽ 2 DbContext: VnuaCareDataContext (bật Change Tracker cho Ghi) và VnuaCareReadDataContext (ép AsNoTracking() giúp Đọc tăng tốc 3-5x).</div>
+            </div>
+            <div class="arch-identity-card">
+              <div class="arch-identity-tag" style="color:#f87171; border-color:rgba(239,68,68,0.3); background:rgba(239,68,68,0.1);">4. BỘ NHỚ ĐỆM</div>
+              <div class="arch-identity-title">Cache-Aside (Redis + Fallback)</div>
+              <div class="arch-identity-desc">Đọc dữ liệu từ RAM Redis trong ~1ms. Khi Ghi dữ liệu sẽ tự động xóa cache liên quan. Nếu Redis gặp sự cố, hệ thống tự động fallback về SQL Server.</div>
+            </div>
+            <div class="arch-identity-card">
+              <div class="arch-identity-tag" style="color:#22d3ee; border-color:rgba(6,182,212,0.3); background:rgba(6,182,212,0.1);">5. BẢO MẬT</div>
+              <div class="arch-identity-title">JWT Stateless &amp; Rotation</div>
+              <div class="arch-identity-desc">Đăng nhập kép với loginIdentifier (Username hoặc Email), băm mật khẩu BCrypt. Cặp Access Token (2h) và Refresh Token (7 ngày) chống Replay Attack.</div>
+            </div>
+            <div class="arch-identity-card">
+              <div class="arch-identity-tag" style="color:#34d399; border-color:rgba(16,185,129,0.3); background:rgba(16,185,129,0.1);">6. PHỄU XỬ LÝ</div>
+              <div class="arch-identity-title">ExecuteFuntion Funnel</div>
+              <div class="arch-identity-desc">Phễu hứng tập trung trong ApiControllerBase: Khởi động Stopwatch bấm giờ, bắt trọn Exception toàn cục và bọc dữ liệu trả về vào ApiResponse&lt;T&gt;.</div>
+            </div>
+          </div>
+
+          <!-- Interactive Synthesis Tabs -->
+          <div class="synthesis-tab-bar" id="synthesisTabBar">
+            <button class="synthesis-tab-btn active" data-tab="blueprint">Sơ Đồ Kiến Trúc 5 Tầng</button>
+            <button class="synthesis-tab-btn" data-tab="cqrs">Mô Hình CQRS &amp; MediatR</button>
+            <button class="synthesis-tab-btn" data-tab="dual-context">Dual DbContext (Đọc / Ghi)</button>
+            <button class="synthesis-tab-btn" data-tab="simulator">Mô Phỏng Luồng Chạy Thực Tế</button>
+            <button class="synthesis-tab-btn" data-tab="glossary">Từ Điển Thuật Ngữ Cốt Lõi (Glossary)</button>
+            <button class="synthesis-tab-btn" data-tab="matrix">Ma Trận Đối Soát Toàn Dự Án</button>
+            <button class="synthesis-tab-btn" data-tab="comparison">Tại Sao Dùng Mô Hình Này?</button>
+          </div>
+
+          <!-- Synthesis Tab Content Container (Rendered by JS) -->
+          <div id="synthesisContentContainer" class="synthesis-content-container"></div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- SECTION: FOLDERS & PROJECT ARCHITECTURE MAP -->
+        <!-- ============================================== -->
+        <section class="doc-section" id="sec-folders">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;">
+            <div>
+              <h1 style="font-size: 28px; font-weight: 800; margin-bottom: 8px;">Bản Đồ Thư Mục & Cấu Trúc Toàn Dự Án</h1>
+              <p style="color: var(--text-sub); font-size: 15px;">
+                Phân tích chi tiết từng Folder trong cả 5 Projects của Solution theo chuẩn Clean Architecture (Onion Architecture).
+              </p>
+            </div>
+            <span class="badge-tag badge-green" style="font-size: 13px; padding: 6px 12px;">Cấu Trúc Chuẩn Doanh Nghiệp</span>
+          </div>
+
+          <!-- Project Selector Tabs -->
+          <div class="project-tabs" id="projectTabsContainer"></div>
+
+          <!-- Project Detail Container -->
+          <div id="projectDetailContainer"></div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- SECTION: EXACT CODE POINTERS EXPLORER -->
+        <!-- ============================================== -->
+        <section class="doc-section" id="sec-codepointers">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;">
+            <div>
+              <h1 style="font-size: 28px; font-weight: 800; margin-bottom: 8px;">Tra Cứu Vị Trí Code Chính Xác (Code Pointers)</h1>
+              <p style="color: var(--text-sub); font-size: 15px;">
+                Chỉ ra chính xác file nào, class nào, dòng nào đang thực thi các tính năng cốt lõi của hệ thống kèm mã nguồn thực tế.
+              </p>
+            </div>
+            <span class="badge-tag badge-blue" style="font-size: 13px; padding: 6px 12px;">10 Trọng Tâm Kỹ Thuật</span>
+          </div>
+
+          <!-- Filter Pills -->
+          <div class="pointer-filter-bar" id="pointerFilterBar"></div>
+
+          <!-- Pointer Cards Container -->
+          <div id="pointerCardsContainer"></div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- SECTION: TOKEN & SECURITY (JWT, REFRESH, BCRYPT) -->
+        <!-- ============================================== -->
+        <section class="doc-section" id="sec-token">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;">
+            <div>
+              <h1 style="font-size: 28px; font-weight: 800; margin-bottom: 8px;">Hệ Thống Token, Xác Thực JWT & Refresh Token Rotation</h1>
+              <p style="color: var(--text-sub); font-size: 15px;">
+                Phân tích toàn diện cơ chế cấp phát, bảo vệ, chu kỳ làm mới Access Token / Refresh Token và an toàn mật khẩu với BCrypt.
+              </p>
+            </div>
+            <span class="badge-tag badge-red" style="font-size: 13px; padding: 6px 12px;">Bảo Mật Cấp Doanh Nghiệp</span>
+          </div>
+
+          <!-- Token Architecture Diagram & Flow Cards -->
+          <div class="grid-3" style="margin-bottom: 24px;">
+            <div class="card">
+              <div class="card-title">1. JWT Access Token (Stateless)</div>
+              <ul style="color: var(--text-sub); font-size: 13.5px; padding-left: 20px; line-height: 1.8;">
+                <li><strong>Chuẩn:</strong> JSON Web Token mã hóa HMAC-SHA256 với Secret Key.</li>
+                <li><strong>Thời hạn:</strong> 120 phút (2 giờ) cấu hình tại <code>JwtSettings:AccessTokenExpirationMinutes</code>.</li>
+                <li><strong>Claims nhúng:</strong> <code>UserId</code>, <code>Username</code>, <code>Email</code>, <code>Role</code> (SUPER_ADMIN, HEALTH_ADMIN, DOCTOR, STAFF).</li>
+                <li><strong>Ưu điểm:</strong> Không lưu trạng thái trên Server RAM, hỗ trợ mở rộng ngang Microservices.</li>
+              </ul>
+            </div>
+
+            <div class="card">
+              <div class="card-title">2. Refresh Token Rotation</div>
+              <ul style="color: var(--text-sub); font-size: 13.5px; padding-left: 20px; line-height: 1.8;">
+                <li><strong>Cơ chế sinh:</strong> 32 bytes ngẫu nhiên an toàn qua <code>RandomNumberGenerator.Create()</code> chuyển thành chuỗi Base64.</li>
+                <li><strong>Lưu trữ DB:</strong> Lưu tại cột <code>vc_users.refresh_token</code> và <code>refresh_token_expiry_time</code> (thời hạn 7 ngày).</li>
+                <li><strong>Xoay vòng (Rotation):</strong> Mỗi lần cấp Access Token mới sẽ hủy bỏ Refresh Token cũ và sinh mã mới ghi đè vào DB.</li>
+                <li><strong>Chống Replay Attack:</strong> Ngăn chặn kẻ gian dùng lại token bị rò rỉ.</li>
+              </ul>
+            </div>
+
+            <div class="card">
+              <div class="card-title">3. BCrypt & ContextAccessor</div>
+              <ul style="color: var(--text-sub); font-size: 13.5px; padding-left: 20px; line-height: 1.8;">
+                <li><strong>Mật khẩu BCrypt:</strong> Tự sinh muối ngẫu nhiên (Salt) và tính toán qua 4,096 vòng lặp (Cost factor 12).</li>
+                <li><strong>Chống Rainbow Table:</strong> Không thể đảo ngược hoặc tra cứu mật khẩu gốc.</li>
+                <li><strong>IContextAccessor:</strong> Trích xuất danh tính và phân quyền RBAC tức thì trong mọi Handler mà không cần truy vấn lại CSDL.</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Code Deep Dive: Token Lifecycle -->
+          <div class="card" style="margin-bottom: 24px;">
+            <div class="card-title">Triển Khai Thực Tế Trong Mã Nguồn C# (.NET 9)</div>
+            <div class="grid-2" style="margin-top: 16px;">
+              <div>
+                <h4 style="font-size: 14px; font-weight: 700; color: var(--primary); margin-bottom: 8px;">Sinh Access Token & Refresh Token (JwtService.cs)</h4>
+                <div class="code-window">
+                  <pre class="code-content"><code>// 1. Sinh Access Token kèm Claims và ký số HMAC-SHA256
+public string GenerateAccessToken(IEnumerable&lt;Claim&gt; claims)
+{
+    var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_secretKey));
+    var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+
+    var token = new JwtSecurityToken(
+        issuer: _issuer,
+        audience: _audience,
+        claims: claims,
+        expires: DateTime.UtcNow.AddMinutes(120),
+        signingCredentials: creds
+    );
+    return new JwtSecurityTokenHandler().WriteToken(token);
+}
+
+// 2. Sinh Refresh Token ngẫu nhiên 32 bytes an toàn mật mã học
+public string GenerateRefreshToken()
+{
+    var randomNumber = new byte[32];
+    using var rng = RandomNumberGenerator.Create();
+    rng.GetBytes(randomNumber);
+    return Convert.ToBase64String(randomNumber);
+}</code></pre>
+                </div>
+              </div>
+
+              <div>
+                <h4 style="font-size: 14px; font-weight: 700; color: var(--primary); margin-bottom: 8px;">Cơ Chế Token Rotation Khi Cấp Mới (RefreshTokenCommand.cs)</h4>
+                <div class="code-window">
+                  <pre class="code-content"><code>// Trích xuất Claims từ Access Token đã hết hạn (ValidateLifetime = false)
+var principal = _jwtService.GetPrincipalFromExpiredToken(request.AccessToken);
+var userId = int.Parse(principal.FindFirst(ClaimTypes.NameIdentifier).Value);
+
+// Kiểm tra Refresh Token trong bảng vc_users
+var user = await _dataContext.VcUsers.FirstOrDefaultAsync(u =&gt; u.UserId == userId);
+if (user == null || user.RefreshToken != request.RefreshToken)
+    throw new UnauthorizedAccessException("Phiên đăng nhập không hợp lệ.");
+
+// Cấp cặp Token MỚI HOÀN TOÀN (Token Rotation)
+var newAccessToken = _jwtService.GenerateAccessToken(principal.Claims);
+var newRefreshToken = _jwtService.GenerateRefreshToken();
+
+// Cập nhật CSDL với thời hạn mới 7 ngày
+user.RefreshToken = newRefreshToken;
+user.RefreshTokenExpiryTime = DateTime.Now.AddDays(7);
+await _dataContext.SaveChangesAsync(cancellationToken);
+
+// Hủy bỏ Cache phiên cũ
+_cacheService.Remove(AuthorizationConstant.BuildCacheKey());</code></pre>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- SECTION: CACHING & REDIS ARCHITECTURE -->
+        <!-- ============================================== -->
+        <section class="doc-section" id="sec-cache">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;">
+            <div>
+              <h1 style="font-size: 28px; font-weight: 800; margin-bottom: 8px;">Hệ Thống Cache Đa Tầng (Redis & Cache-Aside Pattern)</h1>
+              <p style="color: var(--text-sub); font-size: 15px;">
+                Chiến lược tăng tốc độ phản hồi API dưới 5ms, giảm tải 90% truy vấn đọc đến SQL Server và kiến trúc Resiliency tự phục hồi.
+              </p>
+            </div>
+            <span class="badge-tag badge-blue" style="font-size: 13px; padding: 6px 12px;">Redis Distributed Cache</span>
+          </div>
+
+          <!-- Cache Aside 3-Step Flow -->
+          <div class="card" style="margin-bottom: 24px;">
+            <div class="card-title">Luồng Xử Lý Cache-Aside (Lazy Loading) Trong Dự Án</div>
+            <div class="flow-steps" style="margin-top: 16px;">
+              <div class="flow-step">
+                <div class="flow-num">1</div>
+                <div class="flow-body">
+                  <div class="flow-title">Kiểm tra Cache Redis (Cache Check)</div>
+                  <div class="flow-desc">Handler gọi <code>_cacheService.GetOrCreate&lt;T&gt;(key, factory)</code>. Hệ thống kiểm tra chuỗi JSON tương ứng với Key trong Redis.</div>
+                </div>
+              </div>
+              <div class="flow-step">
+                <div class="flow-num">2</div>
+                <div class="flow-body">
+                  <div class="flow-title">Trường hợp Cache Hit (< 1ms)</div>
+                  <div class="flow-desc">Dữ liệu có sẵn trong Redis, thực hiện deserialize JSON sang DTO và trả về ngay lập tức mà không cần chạm vào SQL Server.</div>
+                </div>
+              </div>
+              <div class="flow-step">
+                <div class="flow-num">3</div>
+                <div class="flow-body">
+                  <div class="flow-title">Trường hợp Cache Miss -> Truy vấn SQL & Nạp lại</div>
+                  <div class="flow-desc">Thực thi factory function truy vấn SQL Server qua <code>VnuaCareReadDataContext</code> (AsNoTracking), serialize JSON và nạp vào Redis với <strong>Sliding Expiration: 300s</strong>.</div>
+                </div>
+              </div>
+              <div class="flow-step">
+                <div class="flow-num">4</div>
+                <div class="flow-body">
+                  <div class="flow-title">Xóa Cache Khi Ghi Dữ Liệu (Cache Invalidation)</div>
+                  <div class="flow-desc">Khi có lệnh INSERT / UPDATE / DELETE (Command), Handler tự động gọi <code>_cacheService.Remove(key)</code> để đảm bảo tính nhất quán dữ liệu.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Resiliency and Fault Tolerance Code Window -->
+          <div class="card" style="margin-bottom: 24px;">
+            <div class="card-title">Cơ Chế Tự Phục Hồi (Fault-Tolerance & Fallback) Khi Redis Gặp Sự Cố</div>
+            <p style="color: var(--text-sub); font-size: 14px; margin-bottom: 16px;">
+              Nếu Redis Server bị mất kết nối, quá tải hoặc tắt đột ngột, API <strong>tuyệt đối không bị văng lỗi 500</strong>. Khối <code>try-catch</code> sẽ tự động ghi log cảnh báo và truy vấn thẳng xuống SQL Server để phục vụ người dùng trơn tru:
+            </p>
+
+            <div class="code-window">
+              <div class="window-header">
+                <div class="dots"><span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span></div>
+                <span class="window-title">RedisCacheService.cs - Fallback Resiliency</span>
+                <button class="copy-btn" onclick="copyCode('codeRedisFallback')">Copy</button>
+              </div>
+              <pre class="code-content" id="codeRedisFallback"><code>public async Task&lt;TItem?&gt; GetOrCreate&lt;TItem&gt;(string key, Func&lt;Task&lt;TItem&gt;&gt; createItem, DistributedCacheEntryOptions? options = null)
+{
+    // Kiểm tra cấu hình có bật Cache không
+    if (_config["AppSettings:EnableCache"] == "true")
+    {
+        TItem? cacheEntry;
+        try
+        {
+            var itemString = await _distributedCache.GetStringAsync(key);
+            if (string.IsNullOrEmpty(itemString))
+            {
+                // Hết hạn trượt 300 giây (5 phút)
+                options ??= new DistributedCacheEntryOptions().SetSlidingExpiration(TimeSpan.FromSeconds(_timeLive));
+
+                cacheEntry = await createItem(); // Đọc từ SQL Server
+                var item = JsonSerializer.Serialize(cacheEntry);
+                await _distributedCache.SetStringAsync(key, item, options); // Nạp lại Redis
+            }
+            else
+            {
+                cacheEntry = JsonSerializer.Deserialize&lt;TItem&gt;(itemString); // Cache Hit
+            }
+        }
+        catch (Exception ex)
+        {
+            // Bắt ngoại lệ Redis gặp sự cố: Tự động Fallback đọc trực tiếp từ SQL Server
+            Log.Error($"Có lỗi xảy ra khi xử lý dữ liệu từ redis - {ex.Message}");
+            cacheEntry = await createItem();
+        }
+        return cacheEntry;
+    }
+    return await createItem();
+}</code></pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- SECTION 3: ANYASYNC & EF CORE DEEP DIVE -->
+        <!-- ============================================== -->
+        <section class="doc-section" id="sec-anyasync">
+          <div class="section-header-flex">
+            <div>
+              <h1 class="section-main-title">Giải Thích Rõ 10 Lệnh CQRS &amp; EF Core Trong Dự Án (Không Trừu Tượng)</h1>
+              <p class="section-lead">
+                Dự án không viết SQL thuần hay Stored Procedure. Thay vào đó, mọi Command (Ghi) và Query (Đọc) đều dùng các lệnh EF Core bên dưới. Bấm vào từng lệnh để xem: <strong>Nó làm gì cụ thể từng bước</strong>, <strong>Ví dụ thật trên 111 hồ sơ / 52 cán bộ của VnuaCare</strong>, và <strong>Khi nào PHẢI dùng — Khi nào CẤM dùng</strong>.
+              </p>
+            </div>
+            <span class="badge-tag badge-green" style="font-size: 13px; padding: 6px 12px;">10 Lệnh Cốt Lõi • Giải Thích Cụ Thể</span>
+          </div>
+
+          <!-- Concrete 10-Command CQRS / EF Core Guide (Rendered by portal-enhancements.js) -->
+          <div class="card feature-detail-card" style="margin-bottom: 28px;">
+            <div class="feature-pipeline-head" style="margin-bottom: 12px;">
+              <h3>Chọn 1 Lệnh Để Xem Giải Thích Từng Bước (Dễ Hiểu, Có So Sánh Đúng / Sai)</h3>
+              <span class="badge-tag badge-blue">Thực tế trong VnuaCare-API</span>
+            </div>
+            <div class="feature-tab-bar" id="concreteCqrsTabBar"></div>
+            <div id="concreteCqrsDetail"></div>
+          </div>
+
+          <!-- Interactive AnyAsync Comparison Playground -->
+          <div class="playground-box">
+            <div class="playground-header">
+              <div class="playground-title">
+                <span>Phòng Thí Nghiệm Tương Tác: 8 Dạng Truy Vấn EF Core & SQL Server Sinh Ra</span>
+              </div>
+              <div class="tab-nav">
+                <button class="tab-btn active" data-method="any">1. AnyAsync() (EXISTS)</button>
+                <button class="tab-btn" data-method="count">2. CountAsync() (COUNT)</button>
+                <button class="tab-btn" data-method="first">3. FirstOrDefault() (TOP 1)</button>
+                <button class="tab-btn" data-method="where">4. Dynamic Where() (Lọc động)</button>
+                <button class="tab-btn" data-method="paging">5. Skip().Take() (Phân trang)</button>
+                <button class="tab-btn" data-method="select">6. Select() (Projection)</button>
+                <button class="tab-btn" data-method="notracking">7. AsNoTracking() (Bỏ Tracker)</button>
+                <button class="tab-btn" data-method="trans">8. SaveChanges() (Transaction)</button>
+              </div>
+            </div>
+
+            <div class="playground-body">
+              <div>
+                <h3 id="anyAsyncTitle" style="font-size: 16px; font-weight: 700; color: var(--primary); margin-bottom: 12px;"></h3>
+                <div class="code-window" style="margin-bottom: 16px;">
+                  <div class="window-header">
+                    <span class="window-title">C# Code (CreateHealthCheckupRecordCommand.cs)</span>
+                    <button class="copy-btn" onclick="copyCode('anyAsyncCsharp')">Copy</button>
+                  </div>
+                  <pre class="code-content" id="anyAsyncCsharp"></pre>
+                </div>
+
+                <div class="card" style="padding: 16px; margin-top: 10px;">
+                  <div style="font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Cơ chế quét CSDL (Database Behavior)</div>
+                  <p id="anyAsyncBehavior" style="font-size: 13.5px; color: var(--text-main); margin-top: 6px;"></p>
+                </div>
+              </div>
+
+              <div>
+                <div class="code-window" style="margin-bottom: 16px;">
+                  <div class="window-header">
+                    <span class="window-title">SQL Server Query Sinh Ra</span>
+                    <button class="copy-btn" onclick="copyCode('anyAsyncSql')">Copy</button>
+                  </div>
+                  <pre class="code-content" id="anyAsyncSql" style="color: #67e8f9;"></pre>
+                </div>
+
+                <table class="benchmark-table">
+                  <tr>
+                    <th>Tiêu chí</th>
+                    <th>Đánh giá chi tiết</th>
+                  </tr>
+                  <tr>
+                    <td>Bộ nhớ RAM ứng dụng</td>
+                    <td id="anyAsyncMemory" style="font-family:'JetBrains Mono',monospace;"></td>
+                  </tr>
+                  <tr>
+                    <td>Băng thông truyền qua mạng</td>
+                    <td id="anyAsyncBandwidth" style="font-family:'JetBrains Mono',monospace;"></td>
+                  </tr>
+                  <tr>
+                    <td>Thời gian thực thi trung bình</td>
+                    <td><span id="anyAsyncBenchmark" class="badge-tag"></span></td>
+                  </tr>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5 Real-world Scenarios Selector in Codebase -->
+          <h2 style="font-size: 20px; font-weight: 800; margin: 36px 0 12px;">5 Kịch Bản Thực Tế Dùng .AnyAsync(...) Trong Mã Nguồn Dự Án</h2>
+          <p style="color: var(--text-sub); font-size: 14px; margin-bottom: 16px;">
+            Nhấp chuột vào từng kịch bản bên dưới để xem vị trí dòng code, mục đích nghiệp vụ và câu lệnh SQL Server tương ứng:
+          </p>
+
+          <div class="scenario-grid" id="scenarioPillContainer"></div>
+
+          <div class="card" style="margin-bottom: 30px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+              <h3 id="scenarioTitle" style="font-size: 17px; font-weight: 700; color: var(--primary);"></h3>
+              <span id="scenarioLocation" style="font-size: 12px; font-family:'JetBrains Mono',monospace; color: var(--cyan);"></span>
+            </div>
+            <p id="scenarioPurpose" style="color: var(--text-main); font-size: 13.5px; margin-bottom: 16px; font-weight: 600;"></p>
+
+            <div class="grid-2">
+              <div>
+                <div class="window-title" style="margin-bottom: 8px;">Đoạn mã C# thực tế:</div>
+                <div class="code-window">
+                  <pre class="code-content" id="scenarioCsharp"></pre>
+                </div>
+              </div>
+
+              <div>
+                <div class="window-title" style="margin-bottom: 8px;">SQL Server sinh ra:</div>
+                <div class="code-window">
+                  <pre class="code-content" id="scenarioSql" style="color:#6ee7b7;"></pre>
+                </div>
+              </div>
+            </div>
+
+            <div class="callout tip" style="margin-top: 16px;">
+              <div class="callout-label" style="font-weight: 700; color: var(--primary); margin-bottom: 4px;">[Ghi chú]</div>
+              <div id="scenarioExplanation" style="font-size: 13px;"></div>
+            </div>
+          </div>
+
+          <!-- Deep Explanation of CancellationToken -->
+          <div class="card" style="margin-bottom: 24px;">
+            <div class="card-title">Ý Nghĩa Sống Còn của Tham Số `cancellationToken`</div>
+            <p style="color: var(--text-sub); font-size: 14px; line-height: 1.7;">
+              Trong tất cả các hàm gọi <code>.AnyAsync(predicate, cancellationToken)</code>, tham số <code>cancellationToken</code> được truyền từ <code>HttpContext.RequestAborted</code> của ASP.NET Core qua MediatR vào Handler:
+            </p>
+            <div class="callout warning" style="margin: 16px 0 0;">
+              <div class="callout-label" style="font-weight: 700; color: var(--amber); margin-bottom: 4px;">[Cảnh báo quan trọng]</div>
+              <div>
+                <strong>Tại sao bắt buộc phải truyền cancellationToken?</strong><br>
+                Khi cán bộ hoặc bác sĩ đang gửi yêu cầu tạo hồ sơ nhưng bấm <em>Hủy (Cancel)</em> trên trình duyệt hoặc mất kết nối mạng (Network Drop):<br>
+                - <strong>Nếu KHÔNG có token:</strong> SQL Server vẫn âm thầm thực thi câu lệnh SQL đến cùng, làm chiếm dụng CPU và giam giữ kết nối trong Connection Pool vô ích.<br>
+                - <strong>Khi CÓ token:</strong> ASP.NET Core lập tức gửi tín hiệu hủy, EF Core ngắt kết nối đến SQL Server (<code>Command.Cancel()</code>), giải phóng tài nguyên tức thì cho các yêu cầu khác!
+              </div>
+            </div>
+          </div>
+
+          <!-- Other EF Core Methods Breakdown -->
+          <h2 style="font-size: 20px; font-weight: 800; margin: 30px 0 16px;">Các Phương Thức LINQ & EF Core Quan Trọng Khác</h2>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-title">.AsNoTracking()</div>
+              <p style="color: var(--text-sub); font-size: 13.5px; line-height: 1.6;">
+                Tắt bộ theo dõi thay đổi (Change Tracker) của EF Core. Giúp <strong>giảm 50%-70% RAM</strong> và tăng tốc độ đọc dữ liệu lên <strong>2 đến 3 lần</strong>. Được áp dụng trên 100% các câu truy vấn trong thư mục <code>Queries/</code>.
+              </p>
+            </div>
+
+            <div class="card">
+              <div class="card-title">.Select(...) (Projection)</div>
+              <p style="color: var(--text-sub); font-size: 13.5px; line-height: 1.6;">
+                Chỉ định chính xác các cột cần lấy từ SQL Server ánh xạ sang DTO (Data Transfer Object). Ngăn chặn lỗi <strong>Over-fetching</strong> (lấy thừa các cột text dài, mô tả, ảnh).
+              </p>
+            </div>
+
+            <div class="card">
+              <div class="card-title">.Where(...) Động (Dynamic Query)</div>
+              <p style="color: var(--text-sub); font-size: 13.5px; line-height: 1.6;">
+                Sử dụng <code>IQueryable&lt;T&gt;</code> cho phép ghép nối các điều kiện lọc (theo năm, khoa phòng, trạng thái) vào Expression Tree và chỉ thực thi 1 câu lệnh SQL duy nhất khi gọi kết thúc.
+              </p>
+            </div>
+
+            <div class="card">
+              <div class="card-title">.Skip(...) & .Take(...) (Phân trang)</div>
+              <p style="color: var(--text-sub); font-size: 13.5px; line-height: 1.6;">
+                Chuyển dịch thành cú pháp chuẩn SQL Server: <code>OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY</code>. Bắt buộc phải đi kèm với <code>.OrderBy(...)</code> để đảm bảo thứ tự bản ghi ổn định.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- SECTION NEW 1: EXPORT & PRINT PDF (QUESTPDF) -->
+        <!-- ============================================== -->
+        <section class="doc-section" id="sec-pdf">
+          <div class="section-header-flex">
+            <div>
+              <h1 class="section-main-title">Xuất &amp; In Sổ Khám Sức Khỏe PDF (QuestPDF A4)</h1>
+              <p class="section-lead">
+                Kiến trúc xuất Phiếu Kết Quả Khám Sức Khỏe định dạng <strong>PDF chuẩn khổ A4</strong> trực tiếp từ dữ liệu CSDL thông qua truy vấn CQRS <code>ExportHealthCheckupPdfQuery</code>, kiểm tra chống truy cập chéo <strong>IDOR</strong>, dịch tự động 32 trường JSON Chẩn đoán hình ảnh sang tiếng Việt và vẽ tài liệu bằng thư viện <strong>QuestPDF</strong> hỗ trợ đa hệ điều hành (Windows / Linux Docker).
+              </p>
+            </div>
+            <div class="section-badges-row">
+              <span class="badge-tag badge-green">QuestPDF 2023.12.6</span>
+              <span class="badge-tag badge-blue">GET /api/v1/healthcheckuprecords/{id}/export-pdf</span>
+            </div>
+          </div>
+
+          <!-- 5-step visual pipeline -->
+          <div class="card feature-pipeline-card">
+            <div class="feature-pipeline-head">
+              <h3>Luồng Xử Lý Xuất &amp; In PDF Đầu Cuối (End-to-End Pipeline)</h3>
+              <span class="badge-tag badge-cyan">5 Chặng Xử Lý</span>
+            </div>
+            <div class="feature-pipeline-grid cols-5">
+              <div class="feature-step">
+                <div class="feature-step-num">1. REACT UI</div>
+                <div class="feature-step-title">Gọi API nhận Blob</div>
+                <div class="feature-step-desc"><code>exportHealthRecordPdfApi(id)</code> gửi Bearer JWT bằng <code>fetch</code>, tự xử lý <code>401</code> và tải file <code>.pdf</code>.</div>
+              </div>
+              <div class="feature-step">
+                <div class="feature-step-num">2. CONTROLLER</div>
+                <div class="feature-step-title">Trả File Binary</div>
+                <div class="feature-step-desc"><code>HealthCheckupRecordController</code> gọi <code>_mediator.Send(new ExportHealthCheckupPdfQuery(id))</code>, trả <code>File(bytes, "application/pdf")</code>.</div>
+              </div>
+              <div class="feature-step">
+                <div class="feature-step-num">3. CQRS QUERY</div>
+                <div class="feature-step-title">Chống IDOR &amp; Gom 5 Tab</div>
+                <div class="feature-step-desc">Kiểm tra quyền sở hữu <code>STAFF</code>, đọc <code>AsNoTracking()</code> từ <code>VnuaCareReadDataContext</code> đủ 5 phân hệ khám.</div>
+              </div>
+              <div class="feature-step">
+                <div class="feature-step-num">4. JSON MAPPER</div>
+                <div class="feature-step-title">Dịch 32 Khóa CĐHA</div>
+                <div class="feature-step-desc">Chuyển đổi JSON <code>findings_data</code> (như <code>liver</code>, <code>gallbladder</code>, <code>rhythm</code>) thành nhãn y khoa tiếng Việt.</div>
+              </div>
+              <div class="feature-step">
+                <div class="feature-step-num">5. QUESTPDF</div>
+                <div class="feature-step-title">Vẽ Bản In A4 Chuẩn</div>
+                <div class="feature-step-desc"><code>HealthCheckupDocument</code> chọn font <code>Arial</code> (Windows) / <code>DejaVu Sans</code> (Linux), khóa chữ ký bằng <code>ShowEntire()</code>.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive PDF tabs -->
+          <div class="feature-tab-bar" id="pdfTabBar">
+            <button class="feature-tab-btn active" data-pdf-tab="cqrs-flow">1. Lệnh CQRS &amp; Chống IDOR</button>
+            <button class="feature-tab-btn" data-pdf-tab="json-mapping">2. Gom 7 Mục &amp; Dịch JSON CĐHA</button>
+            <button class="feature-tab-btn" data-pdf-tab="a4-layout">3. Vẽ A4 &amp; Font Linux/Windows</button>
+            <button class="feature-tab-btn" data-pdf-tab="react-ui">4. Tải &amp; In Trên React UI</button>
+          </div>
+          <div id="pdfTabContent"></div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- SECTION NEW 2: EMAIL SMTP (MAILKIT) & ALERTS -->
+        <!-- ============================================== -->
+        <section class="doc-section" id="sec-email">
+          <div class="section-header-flex">
+            <div>
+              <h1 class="section-main-title">Hệ Thống Gửi Email (MailKit SMTP), Cảnh Báo Sức Khỏe &amp; OTP</h1>
+              <p class="section-lead">
+                Phân hệ gửi Email tự động sử dụng thư viện <strong>MailKit + MimeKit</strong> qua máy chủ SMTP bảo mật <strong>STARTTLS (Port 587)</strong>, phục vụ hai nghiệp vụ chính: <strong>Cảnh báo cán bộ suy giảm sức khỏe qua các năm</strong> và <strong>Khôi phục mật khẩu bằng mã OTP 6 số</strong>, kèm cơ chế tự động lưu nhật ký vào bảng <code>vc_email_logs</code> trong khối <code>finally</code>.
+              </p>
+            </div>
+            <div class="section-badges-row">
+              <span class="badge-tag badge-green">MailKit SMTP • TLS 587</span>
+              <span class="badge-tag badge-purple">Auto-Log vc_email_logs</span>
+            </div>
+          </div>
+
+          <!-- 4-step visual pipeline -->
+          <div class="card feature-pipeline-card">
+            <div class="feature-pipeline-head">
+              <h3>Luồng Gửi Email &amp; Ghi Nhật Ký Không Mất Vết (MailKit + Scope Isolation)</h3>
+              <span class="badge-tag badge-blue">4 Chặng Xử Lý</span>
+            </div>
+            <div class="feature-pipeline-grid cols-4">
+              <div class="feature-step">
+                <div class="feature-step-num">1. CQRS COMMAND</div>
+                <div class="feature-step-title">Tạo Nội Dung HTML</div>
+                <div class="feature-step-desc"><code>SendHealthDeclineAlertCommand</code> hoặc <code>ForgotPasswordCommand</code> kiểm tra quyền, chống gửi trùng và dựng HTML.</div>
+              </div>
+              <div class="feature-step">
+                <div class="feature-step-num">2. EMAIL SERVICE</div>
+                <div class="feature-step-title">Đóng Gói MimeMessage</div>
+                <div class="feature-step-desc">Đọc <code>EmailSettings</code> (<code>appsettings.json</code> / <code>SMTP_*</code> Docker), kết nối <code>smtp.gmail.com:587</code> với <code>StartTlsWhenAvailable</code>.</div>
+              </div>
+              <div class="feature-step">
+                <div class="feature-step-num">3. FINALLY SCOPE</div>
+                <div class="feature-step-title">Ghi Nhật Ký vc_email_logs</div>
+                <div class="feature-step-desc">Tạo Scope riêng qua <code>IServiceScopeFactory</code> để luôn lưu <code>Success</code> hoặc <code>Failed + ErrorMessage</code> dù SMTP lỗi.</div>
+              </div>
+              <div class="feature-step">
+                <div class="feature-step-num">4. EMAIL LOG API</div>
+                <div class="feature-step-title">Tra Cứu &amp; Xem Trước HTML</div>
+                <div class="feature-step-desc"><code>EmailLogController</code> (<code>POST filter</code>, <code>GET {id}</code>) cho Quản trị viên lọc lỗi và xem trước nội dung an toàn.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive Email tabs -->
+          <div class="feature-tab-bar" id="emailTabBar">
+            <button class="feature-tab-btn active" data-email-tab="smtp-service">1. Cấu Hình SMTP &amp; EmailService</button>
+            <button class="feature-tab-btn" data-email-tab="health-alert">2. Cảnh Báo Suy Giảm Sức Khỏe</button>
+            <button class="feature-tab-btn" data-email-tab="forgot-otp">3. Quên Mật Khẩu &amp; Mã OTP</button>
+            <button class="feature-tab-btn" data-email-tab="email-logs">4. Nhật Ký Email &amp; Giao Diện UI</button>
+          </div>
+          <div id="emailTabContent"></div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- SECTION NEW 3: AUDIT LOG INTERCEPTOR -->
+        <!-- ============================================== -->
+        <section class="doc-section" id="sec-audit">
+          <div class="section-header-flex">
+            <div>
+              <h1 class="section-main-title">Nhật Ký Chỉnh Sửa Tự Động (AuditLogSaveChangesInterceptor)</h1>
+              <p class="section-lead">
+                Cơ chế tự động ghi vết mọi thao tác <strong>CREATE / UPDATE / DELETE</strong> trên toàn bộ Command vào bảng <code>vc_audit_logs</code> bằng <strong>EF Core SaveChangesInterceptor</strong> độc lập (giữ nguyên <code>VnuaCareDataContext</code> gọn 42 dòng chỉ khai báo <code>DbSet</code>).
+              </p>
+            </div>
+            <div class="section-badges-row">
+              <span class="badge-tag badge-green">EF Core Interceptor 2 Pha</span>
+              <span class="badge-tag badge-blue">POST /api/v1/auditlogs/filter</span>
+            </div>
+          </div>
+
+          <div class="card feature-pipeline-card">
+            <div class="feature-pipeline-head">
+              <h3>Quy Trình Tự Động Ghi Vết &amp; Tra Cứu Người Chỉnh Sửa</h3>
+              <span class="badge-tag badge-purple">Không Cần Sửa Từng Command</span>
+            </div>
+            <div class="feature-pipeline-grid cols-4">
+              <div class="feature-step">
+                <div class="feature-step-num">1. CONTEXT</div>
+                <div class="feature-step-title">Trích Xuất User &amp; IP</div>
+                <div class="feature-step-desc"><code>HttpContextAccessorWrapper</code> lấy <code>UserId</code> từ JWT và <code>IpAddress</code> từ <code>CF-Connecting-IP</code> / <code>X-Forwarded-For</code>.</div>
+              </div>
+              <div class="feature-step">
+                <div class="feature-step-num">2. PHA 1</div>
+                <div class="feature-step-title">SavingChangesAsync</div>
+                <div class="feature-step-desc">Lọc đúng cột thay đổi thực tế (<code>OriginalValue != CurrentValue</code>), bỏ qua <code>RefreshToken</code>, che <code>Password</code> thành <code>***</code>.</div>
+              </div>
+              <div class="feature-step">
+                <div class="feature-step-num">3. PHA 2</div>
+                <div class="feature-step-title">SavedChangesAsync</div>
+                <div class="feature-step-desc">Lấy khóa chính <code>IDENTITY</code> thật sau khi SQL Server lưu xong, serialize JSON tiếng Việt lưu vào <code>vc_audit_logs</code>.</div>
+              </div>
+              <div class="feature-step">
+                <div class="feature-step-num">4. AUDIT UI</div>
+                <div class="feature-step-title">So Sánh Trước / Sau</div>
+                <div class="feature-step-desc"><code>AuditLogController</code> + màn hình <strong>Nhật ký chỉnh sửa</strong> hiển thị bảng đối chiếu <code>Giá trị cũ -> Giá trị mới</code>.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="feature-tab-bar" id="auditTabBar">
+            <button class="feature-tab-btn active" data-audit-tab="interceptor-2phase">1. Kiến Trúc Interceptor 2 Pha</button>
+            <button class="feature-tab-btn" data-audit-tab="smart-diff">2. Lọc Thay Đổi &amp; Bảo Mật</button>
+            <button class="feature-tab-btn" data-audit-tab="audit-api-ui">3. CQRS Query &amp; UI Đối Chiếu</button>
+          </div>
+          <div id="auditTabContent"></div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- SECTION 4: 14 BUSINESS MODULES EXPLORER -->
+        <!-- ============================================== -->
+        <section class="doc-section" id="sec-modules">
+          <h1 style="font-size: 28px; font-weight: 800; margin-bottom: 12px;">Khám Phá 14 Phân Hệ Nghiệp Vụ CQRS (Commands &amp; Queries)</h1>
+          <p style="color: var(--text-sub); margin-bottom: 24px; font-size: 15px;">
+            Hệ thống <strong>không dùng Stored Procedure hay SQL thuần</strong>; toàn bộ nghiệp vụ chạy qua <strong>MediatR Commands (Ghi)</strong> và <strong>Queries (Đọc)</strong> kết hợp EF Core LINQ. Nhấp vào từng phân hệ để xem mã C# thực tế:
+          </p>
+
+          <!-- Module Navigation Tabs -->
+          <div class="module-explorer-nav" id="moduleNavContainer"></div>
+
+          <!-- Module Content Container -->
+          <div id="moduleContentContainer"></div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- SECTION 5: DATABASE & ENTITIES -->
+        <!-- ============================================== -->
+        <section class="doc-section" id="sec-database">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
+            <div>
+              <h1 style="font-size: 28px; font-weight: 800; margin-bottom: 8px;">Cơ Sở Dữ Liệu Toàn Diện &amp; Tra Cứu Toàn Bộ 25 Bảng (Schema Explorer)</h1>
+              <p style="color: var(--text-sub); font-size: 15px;">
+                Nhấp chuột vào từng bảng trong số 25 bảng SQL Server bên dưới (bao gồm <code>vc_email_logs</code> và <code>vc_audit_logs</code>) để tra cứu chi tiết cột, kiểu dữ liệu, khóa chính PK và khóa ngoại FK.
+              </p>
+            </div>
+            <span class="badge-tag badge-blue" style="font-size: 13px; padding: 6px 12px;">SQL Server 2022 • 25 Tables</span>
+          </div>
+
+          <!-- Interactive Database Explorer -->
+          <div class="schema-explorer">
+            <div class="table-list">
+              <div class="table-list-title">Danh sách Bảng CSDL</div>
+              <div id="tableListContainer"></div>
+            </div>
+
+            <div class="table-detail">
+              <div class="table-detail-header">
+                <div>
+                  <div class="entity-name" id="selectedTableName"></div>
+                  <div class="entity-desc" id="selectedEntityName" style="color: var(--cyan); font-family:'JetBrains Mono',monospace;"></div>
+                </div>
+              </div>
+
+              <p id="selectedTableDesc" style="color: var(--text-sub); font-size: 14px; margin-bottom: 20px;"></p>
+
+              <table class="benchmark-table">
+                <thead>
+                  <tr>
+                    <th>Tên Cột (Column)</th>
+                    <th>Kiểu SQL</th>
+                    <th>Ràng buộc</th>
+                    <th>Null</th>
+                    <th>Mô tả chức năng</th>
+                  </tr>
+                </thead>
+                <tbody id="tableColumnsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- SECTION 6: API CATALOG & LIVE CQRS CONSOLE -->
+        <!-- ============================================== -->
+        <section class="doc-section" id="sec-catalog">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
+            <div>
+              <h1 style="font-size: 28px; font-weight: 800; margin-bottom: 8px;">Danh Mục 79 API &amp; Trình Tra Cứu Lệnh CQRS (Live Console)</h1>
+              <p style="color: var(--text-sub); font-size: 15px; max-width: 960px;">
+                Toàn bộ <strong>79 Endpoints thực tế thuộc 14 Controllers</strong> (bao gồm <strong>Xuất PDF QuestPDF</strong>, <strong>Gửi Email cảnh báo / OTP</strong>, <strong>Nhật ký chỉnh sửa Audit</strong> và <strong>Quản trị Cache</strong>). Nhấp chọn bất kỳ Endpoint nào để xem chính xác <strong>Lệnh CQRS (MediatR Command / Query + EF Core LINQ)</strong> thay cho câu SQL thuần, dùng thử Payload JSON và kiểm tra quy tắc bảo mật RBAC.
+              </p>
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+              <span class="badge-tag badge-green" id="apiTotalBadge" style="font-size: 13px; padding: 6px 12px;">79 Endpoints • 14 Controllers</span>
+              <span class="badge-tag badge-blue" style="font-size: 13px; padding: 6px 12px;">100% CQRS + EF Core LINQ</span>
+            </div>
+          </div>
+
+          <!-- Toolbar: Filter by Method, CQRS Type, Group, and Search -->
+          <div class="api-toolbar card" style="padding: 16px 18px; margin-bottom: 16px;">
+            <div class="api-filter-row">
+              <div class="method-filter-pills" id="methodFilterPills">
+                <button class="method-pill-btn active" data-method="ALL">Tất cả</button>
+                <button class="method-pill-btn" data-method="GET">GET</button>
+                <button class="method-pill-btn" data-method="POST">POST</button>
+                <button class="method-pill-btn" data-method="PUT">PUT</button>
+                <button class="method-pill-btn" data-method="DELETE">DELETE</button>
+              </div>
+
+              <div class="cqrs-filter-pills" id="cqrsFilterPills">
+                <button class="cqrs-filter-btn active" data-cqrs="ALL">Mọi CQRS</button>
+                <button class="cqrs-filter-btn" data-cqrs="Command">Command (Ghi)</button>
+                <button class="cqrs-filter-btn" data-cqrs="Query">Query (Đọc)</button>
+                <button class="cqrs-filter-btn" data-cqrs="Service">Service</button>
+              </div>
+
+              <div class="group-filter-wrap">
+                <select id="apiGroupSelect" class="api-group-select">
+                  <option value="ALL">Tất cả 14 phân hệ</option>
+                  <option value="Xác thực">1. Xác thực &amp; Quên mật khẩu (Auth)</option>
+                  <option value="Người dùng">2. Tài khoản Người dùng (Users)</option>
+                  <option value="Cán bộ">3. Cán bộ VNUA (Staffs)</option>
+                  <option value="Bác sĩ">4. Bác sĩ MEDLATEC (Doctors)</option>
+                  <option value="Đợt khám">5. Đợt khám sức khỏe (Campaigns)</option>
+                  <option value="Hồ sơ khám">6. Hồ sơ khám, PDF &amp; Cảnh báo Email</option>
+                  <option value="Sinh tồn">7. Thể lực &amp; Chỉ số sinh tồn</option>
+                  <option value="Nội khoa">8. Khám Nội khoa tổng quát</option>
+                  <option value="Chuyên khoa">9. Khám Chuyên khoa lẻ</option>
+                  <option value="Chẩn đoán hình ảnh">10. Chẩn đoán hình ảnh (CĐHA)</option>
+                  <option value="Xét nghiệm">11. Xét nghiệm &amp; 34 Chỉ số Lab</option>
+                  <option value="Nhật ký Email">12. Nhật ký gửi Email (EmailLogs)</option>
+                  <option value="Nhật ký Chỉnh sửa">13. Nhật ký chỉnh sửa (AuditLogs)</option>
+                  <option value="Quản trị Cache">14. Quản trị Bộ nhớ đệm (Cache)</option>
+                </select>
+              </div>
+
+              <div class="api-search-wrap">
+                <input type="text" id="apiSearchInput" class="api-search-input" placeholder="Tìm đường dẫn, tên Command/Query CQRS, vai trò, mô tả..." />
+              </div>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 12.5px; color: var(--text-muted); flex-wrap: wrap; gap: 6px;">
+              <span id="apiFilterCount">Hiển thị 79 / 79 endpoints</span>
+              <span>Mẹo: Nhấp vào bất kỳ dòng Endpoint nào để mở mã lệnh CQRS (MediatR + EF Core LINQ) và thử nghiệm Payload ngay bên dưới</span>
+            </div>
+          </div>
+
+          <!-- Endpoints Table (scrollable with sticky header) -->
+          <div class="card api-catalog-table-wrap" style="padding: 0; margin-bottom: 24px;">
+            <table class="api-catalog-table" id="apiCatalogTable">
+              <thead>
+                <tr>
+                  <th style="width: 78px;">Method</th>
+                  <th>Đường Dẫn Endpoint</th>
+                  <th>Lệnh CQRS (MediatR)</th>
+                  <th>Phân Nhóm</th>
+                  <th>Phân Quyền (Role)</th>
+                  <th>Mô Tả Chức Năng</th>
+                  <th style="text-align: right; width: 105px;">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="apiCatalogBody"></tbody>
+            </table>
+          </div>
+
+          <!-- Interactive Live CQRS API Console Card -->
+          <div class="api-console-card card" id="apiConsoleCard">
+            <!-- Rendered by JavaScript: apiConsoleHeader, request editor, send button, live response, CQRS MediatR + EF Core code, Cache/Audit, Pipeline -->
+          </div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- SECTION 7: REQUEST LIFECYCLE & RESPONSE -->
+        <!-- ============================================== -->
+        <section class="doc-section" id="sec-lifecycle">
+          <h1 style="font-size: 28px; font-weight: 800; margin-bottom: 12px;">Vòng Đời Request & Chuẩn Hóa Phản Hồi API</h1>
+          <p style="color: var(--text-sub); margin-bottom: 28px; font-size: 15px;">
+            Nhấp chuột vào từng bước trong quy trình bên dưới để xem chi tiết mã nguồn và cách thức hệ thống tiếp nhận, xử lý và đóng gói dữ liệu.
+          </p>
+
+          <!-- Interactive 8-step stepper -->
+          <div class="stepper">
+            <div class="step-node active" data-step="1">
+              <div class="step-circle">1</div>
+              <div class="step-label">HTTP Request</div>
+            </div>
+            <div class="step-node" data-step="2">
+              <div class="step-circle">2</div>
+              <div class="step-label">CORS & Routing</div>
+            </div>
+            <div class="step-node" data-step="3">
+              <div class="step-circle">3</div>
+              <div class="step-label">JWT Auth</div>
+            </div>
+            <div class="step-node" data-step="4">
+              <div class="step-circle">4</div>
+              <div class="step-label">Base Controller</div>
+            </div>
+            <div class="step-node" data-step="5">
+              <div class="step-circle">5</div>
+              <div class="step-label">MediatR Bus</div>
+            </div>
+            <div class="step-node" data-step="6">
+              <div class="step-circle">6</div>
+              <div class="step-label">Handler Logic</div>
+            </div>
+            <div class="step-node" data-step="7">
+              <div class="step-circle">7</div>
+              <div class="step-label">SQL Server</div>
+            </div>
+            <div class="step-node" data-step="8">
+              <div class="step-circle">8</div>
+              <div class="step-label">ApiResponse</div>
+            </div>
+          </div>
+
+          <div class="step-content-box">
+            <h3 id="stepTitle" style="font-size: 16px; font-weight: 700; color: var(--primary); margin-bottom: 8px;"></h3>
+            <p id="stepDesc" style="color: var(--text-sub); font-size: 14px; margin-bottom: 16px;"></p>
+            <div class="code-window">
+              <div class="window-header">
+                <span class="window-title">Mã Nguồn Minh Họa</span>
+                <button class="copy-btn" onclick="copyCode('stepCode')">Copy</button>
+              </div>
+              <pre class="code-content" id="stepCode"></pre>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top: 30px;">
+            <div class="card-title">Mã Mẫu Tích Hợp Frontend (TypeScript & Axios)</div>
+            <p style="color: var(--text-sub); font-size: 13.5px; margin-bottom: 16px;">
+              Cách tích hợp chuẩn xác với API VnuaCare từ React, Vue, Angular hoặc React Native / Flutter:
+            </p>
+            <div class="code-window">
+              <pre class="code-content"><code>import axios from 'axios';
+
+const api = axios.create({
+  baseURL: 'https://api.vnuacare.vnua.edu.vn',
+  timeout: 10000,
+  headers: { 'Content-Type': 'application/json' }
+});
+
+// Gắn JWT Bearer Token tự động
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('ACCESS_TOKEN');
+  if (token) config.headers.Authorization = `Bearer \${token}`;
+  return config;
+});
+
+// Gọi API Thêm mới Hồ sơ khám
+export async function createCheckupRecord(data: CreateRecordDto) {
+  try {
+    const res = await api.post('/api/v1/healthcheckuprecords/add', data);
+    // ApiResponse chuẩn: { statusCode: 200, message: "Success", data: ..., duration: 18 }
+    return res.data;
+  } catch (error: any) {
+    const errRes = error.response?.data;
+    alert(`Lỗi: \${errRes?.message || 'Không thể kết nối máy chủ'}`);
+    throw error;
+  }
+}</code></pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- SECTION: SYSTEM THEORY & OPERATIONAL PRINCIPLES -->
+        <!-- ============================================== -->
+        <section class="doc-section" id="sec-easy">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;">
+            <div>
+              <h1 style="font-size: 28px; font-weight: 800; margin-bottom: 8px;">Nguyên Lý Hoạt Động & Lý Thuyết Kiến Trúc Cốt Lõi</h1>
+              <p style="color: var(--text-sub); font-size: 15px;">
+                Phân tích sâu sắc 7 trụ cột lý thuyết kỹ thuật nền tảng: Clean Architecture, CQRS & MediatR, Dual DbContext, Vòng đời Request, Stateless JWT & Token Rotation, Redis Cache-Aside & Fallback, Tối ưu hóa Database LINQ.
+              </p>
+            </div>
+            <span class="badge-tag badge-green" style="font-size: 13px; padding: 6px 12px;">7 Trụ Cột Kỹ Thuật</span>
+          </div>
+
+          <!-- Sơ đồ Tổng quan Vòng đời Xử lý Hệ thống -->
+          <div class="card" style="margin-bottom: 24px; padding: 22px; background: linear-gradient(135deg, #ffffff 60%, #ecfdf5 100%); border-color: rgba(5, 150, 105, 0.3);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+              <h3 style="font-size: 16px; font-weight: 800; color: var(--primary);">Bản Đồ Nguyên Lý Hoạt Động Tổng Thể (Operational Pipeline)</h3>
+              <span class="badge-tag badge-blue" style="font-size: 11px;">Luồng Dữ Liệu 6 Chặng</span>
+            </div>
+            <p style="font-size: 13.5px; color: var(--text-sub); margin-bottom: 16px; line-height: 1.6;">
+              Mọi tương tác từ Client (Web/Mobile) đều đi qua một chu trình 6 chặng được chuẩn hóa nghiêm ngặt, đảm bảo tính phân tách trách nhiệm, hiệu năng cao và an toàn dữ liệu:
+            </p>
+
+            <div class="theory-pipeline-grid">
+              <div class="theory-pipeline-step">
+                <div class="theory-step-badge">1. CLIENT</div>
+                <div class="theory-step-title">Gửi HTTP Request</div>
+                <div class="theory-step-desc">Header <code>Authorization: Bearer &lt;JWT&gt;</code> + JSON Payload.</div>
+              </div>
+
+              <div class="theory-pipeline-step">
+                <div class="theory-step-badge">2. MIDDLEWARE</div>
+                <div class="theory-step-title">CORS & JWT Auth</div>
+                <div class="theory-step-desc">Giải mã HMAC-SHA256, nạp Claims vào <code>HttpContext.User</code>.</div>
+              </div>
+
+              <div class="theory-pipeline-step">
+                <div class="theory-step-badge">3. CONTROLLER</div>
+                <div class="theory-step-title">ExecuteFuntion</div>
+                <div class="theory-step-desc">Bấm giờ <code>duration</code>, bắt Exception tập trung, gọi MediatR.</div>
+              </div>
+
+              <div class="theory-pipeline-step">
+                <div class="theory-step-badge">4. MEDIATR BUS</div>
+                <div class="theory-step-title">Định Tuyến CQRS</div>
+                <div class="theory-step-desc">Chuyển Command (Ghi) hoặc Query (Đọc) tới đúng Handler.</div>
+              </div>
+
+              <div class="theory-pipeline-step">
+                <div class="theory-step-badge">5. HANDLER</div>
+                <div class="theory-step-title">Thực Thi Nghiệp Vụ</div>
+                <div class="theory-step-desc">Tương tác Dual DbContext (Write/Read) & Redis Cache-Aside.</div>
+              </div>
+
+              <div class="theory-pipeline-step">
+                <div class="theory-step-badge">6. RESPONSE</div>
+                <div class="theory-step-title">ApiResponse&lt;T&gt;</div>
+                <div class="theory-step-desc">Đóng gói JSON chuẩn hóa kèm <code>traceId</code> và <code>duration</code> (ms).</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Theory Explainer Selector Tabs -->
+          <div class="easy-tabs" id="easyTabsContainer"></div>
+
+          <!-- Theory Explainer Content Container -->
+          <div id="easyDetailContainer"></div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- SECTION: CODE EXECUTION TRACE & FILE TOPOLOGY -->
+        <!-- ============================================== -->
+        <section class="doc-section" id="sec-trace">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;">
+            <div>
+              <h1 style="font-size: 28px; font-weight: 800; margin-bottom: 8px;">Lần Vết Mã Nguồn: Code Chạy Từ Đâu Tới Đâu</h1>
+              <p style="color: var(--text-sub); font-size: 15px;">
+                Phân tích bản đồ kết nối giữa các file trong hệ thống và lần vết chi tiết từng dòng code từ khi Client bấm gửi Request đến khi nhận được dữ liệu.
+              </p>
+            </div>
+            <span class="badge-tag badge-cyan" style="font-size: 13px; padding: 6px 12px;">Trace End-to-End</span>
+          </div>
+
+          <!-- Part 1: File Connection Topology Map (Bản Đồ Kết Nối 6 Mắt Xích) -->
+          <div class="topology-box">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+              <h3 style="font-size: 17px; font-weight: 800; color: var(--primary);">Bản Đồ Kết Nối Giữa Các File (File Connection Topology)</h3>
+              <span class="badge-tag badge-blue" style="font-size: 11.5px;">Kiến Trúc Phân Tầng Clean Architecture</span>
+            </div>
+            <p style="font-size: 13.5px; color: var(--text-sub); line-height: 1.6;">
+              Mỗi file trong dự án đóng một vai trò nhất định và kết nối chặt chẽ với nhau thông qua Dependency Injection Container được thiết lập tại <code>Program.cs</code>:
+            </p>
+
+            <div class="topology-grid">
+              <!-- Mắt xích 1 -->
+              <div class="topology-card topo-api">
+                <div class="topology-header">
+                  <div class="topology-icon" style="background: rgba(59, 130, 246, 0.15); border-color: rgba(59, 130, 246, 0.35);">API</div>
+                  <div>
+                    <div class="topology-title">1. Tầng API Ngoại Vi</div>
+                    <div class="topology-subtitle" style="color: #60a5fa;">VnuaCare.API</div>
+                  </div>
+                </div>
+                <div class="topology-files">
+                  • <strong>Program.cs</strong>: Khởi tạo DI, Dual DbContext, JWT, Redis, CORS.<br>
+                  • <strong>Controllers/Business/</strong>: Tiếp nhận HTTP request, phân nhóm Swagger.
+                </div>
+                <div class="topology-arrow-tag" style="color: #60a5fa; border-color: rgba(59, 130, 246, 0.35); background: rgba(59, 130, 246, 0.12);">Ủy thác qua: _mediator.Send() &rarr;</div>
+              </div>
+
+              <!-- Mắt xích 2 -->
+              <div class="topology-card topo-shared">
+                <div class="topology-header">
+                  <div class="topology-icon" style="background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.35);">BASE</div>
+                  <div>
+                    <div class="topology-title">2. Lớp Nền Tảng Dùng Chung</div>
+                    <div class="topology-subtitle" style="color: #34d399;">VnuaCare.Shared</div>
+                  </div>
+                </div>
+                <div class="topology-files">
+                  • <strong>ApiControllerBase.cs</strong>: Hàm <code>ExecuteFuntion</code> bấm giờ Stopwatch & bắt lỗi.<br>
+                  • <strong>IContextAccessor</strong>: Trích xuất UserId, Role từ Claims JWT.<br>
+                  • <strong>ApiResponse&lt;T&gt;</strong>: Đóng gói JSON chuẩn.
+                </div>
+                <div class="topology-arrow-tag" style="color: #34d399; border-color: rgba(16, 185, 129, 0.35); background: rgba(16, 185, 129, 0.12);">Tiêm vào: Mọi Controller & Handler &rarr;</div>
+              </div>
+
+              <!-- Mắt xích 3 -->
+              <div class="topology-card topo-business">
+                <div class="topology-header">
+                  <div class="topology-icon" style="background: rgba(168, 85, 247, 0.15); border-color: rgba(168, 85, 247, 0.35);">CQRS</div>
+                  <div>
+                    <div class="topology-title">3. Trái Tim Nghiệp Vụ</div>
+                    <div class="topology-subtitle" style="color: #c084fc;">VnuaCare.Business (CQRS)</div>
+                  </div>
+                </div>
+                <div class="topology-files">
+                  • <strong>Commands/</strong>: Xử lý GHI (Create, Update, Delete).<br>
+                  • <strong>Queries/</strong>: Xử lý ĐỌC & Phân trang (GetFilter, GetById).<br>
+                  • <strong>MediatR</strong>: Tự động điều phối Command/Query tới đúng Handler.
+                </div>
+                <div class="topology-arrow-tag" style="color: #c084fc; border-color: rgba(168, 85, 247, 0.35); background: rgba(168, 85, 247, 0.12);">Tương tác: Dual DbContext & Cache &rarr;</div>
+              </div>
+
+              <!-- Mắt xích 4 -->
+              <div class="topology-card topo-data">
+                <div class="topology-header">
+                  <div class="topology-icon" style="background: rgba(245, 158, 11, 0.15); border-color: rgba(245, 158, 11, 0.35);">DATA</div>
+                  <div>
+                    <div class="topology-title">4. Tầng CSDL (Dual DbContext)</div>
+                    <div class="topology-subtitle" style="color: #fbbf24;">VnuaCare.Data</div>
+                  </div>
+                </div>
+                <div class="topology-files">
+                  • <strong>VnuaCareDataContext (Write)</strong>: Bật Change Tracker cho Commands.<br>
+                  • <strong>VnuaCareReadDataContext (Read)</strong>: Bật <code>AsNoTracking()</code> cho Queries.<br>
+                  • <strong>Systems/Context/</strong>: 24 Thực thể Entity C#.
+                </div>
+                <div class="topology-arrow-tag" style="color: #fbbf24; border-color: rgba(245, 158, 11, 0.35); background: rgba(245, 158, 11, 0.12);">Truy vấn: SQL Server Database &rarr;</div>
+              </div>
+
+              <!-- Mắt xích 5 -->
+              <div class="topology-card topo-cache">
+                <div class="topology-header">
+                  <div class="topology-icon" style="background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.35);">CACHE</div>
+                  <div>
+                    <div class="topology-title">5. Dịch Vụ Bộ Nhớ Đệm</div>
+                    <div class="topology-subtitle" style="color: #f87171;">Services/CacheService</div>
+                  </div>
+                </div>
+                <div class="topology-files">
+                  • <strong>RedisCacheService.cs</strong>: Mô hình Cache-Aside (Sliding 300s).<br>
+                  • <strong>Fallback Resiliency</strong>: Tự động chuyển hướng sang SQL Server nếu Redis sập.<br>
+                  • <strong>Cache Invalidation</strong>: Xóa cache khi có Command ghi.
+                </div>
+                <div class="topology-arrow-tag" style="color: #f87171; border-color: rgba(239, 68, 68, 0.35); background: rgba(239, 68, 68, 0.12);">Giao tiếp: Redis Port 6379 &rarr;</div>
+              </div>
+
+              <!-- Mắt xích 6 -->
+              <div class="topology-card topo-infra">
+                <div class="topology-header">
+                  <div class="topology-icon" style="background: rgba(6, 182, 212, 0.15); border-color: rgba(6, 182, 212, 0.35);">AUTH</div>
+                  <div>
+                    <div class="topology-title">6. Hạ Tầng Bảo Mật</div>
+                    <div class="topology-subtitle" style="color: #22d3ee;">VnuaCare.Infrastructure</div>
+                  </div>
+                </div>
+                <div class="topology-files">
+                  • <strong>JwtService.cs</strong>: Sinh Access Token HMAC-SHA256 & Refresh Token 32 bytes RNG.<br>
+                  • <strong>PasswordHasher.cs</strong>: Băm & xác thực mật khẩu BCrypt với Salt ngẫu nhiên.
+                </div>
+                <div class="topology-arrow-tag" style="color: #22d3ee; border-color: rgba(6, 182, 212, 0.35); background: rgba(6, 182, 212, 0.12);">Bảo vệ: Toàn bộ phiên làm việc &rarr;</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Part 2: Interactive 3 Real-World Trace Flows -->
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
+            <div>
+              <h2 style="font-size: 20px; font-weight: 800; color: var(--text-main);">Chọn Luồng Nghiệp Vụ Cần Lần Vết (Interactive Flow Selector)</h2>
+              <p style="color: var(--text-sub); font-size: 13.5px; margin-top: 2px;">Chọn 1 trong 3 luồng bên dưới để xem đường đi chi tiết qua từng trạm, từng file và mã C# tương ứng:</p>
+            </div>
+          </div>
+
+          <div class="trace-flow-nav" id="traceFlowNav"></div>
+
+          <!-- 2-Column Split View: Left (Station List) | Right (Code & SQL Execution Detail) -->
+          <div class="trace-split-layout">
+            <div class="station-list" id="traceStationList"></div>
+            <div class="trace-detail-panel" id="traceDetailPanel"></div>
+          </div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- SECTION: ROADMAP & IMPLEMENTATION PLAN -->
+        <!-- ============================================== -->
+        <section class="doc-section" id="sec-roadmap">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;">
+            <div>
+              <h1 style="font-size: 28px; font-weight: 800; margin-bottom: 8px;">Kế Hoạch Tiếp Theo & Lộ Trình Phát Triển Toàn Diện</h1>
+              <p style="color: var(--text-sub); font-size: 15px;">
+                Bản đồ chiến lược 5 giai đoạn phát triển, quy hoạch 15 bảng CSDL còn lại, kế hoạch phân hệ lâm sàng/cận lâm sàng và danh mục công việc cần làm tiếp.
+              </p>
+            </div>
+            <span class="badge-tag badge-blue" style="font-size: 13px; padding: 6px 12px;">Quy Hoạch Dự Án</span>
+          </div>
+
+          <!-- Overall Metrics Grid -->
+          <div class="roadmap-metrics-grid">
+            <div class="roadmap-metric-card">
+              <div class="roadmap-metric-num">9 / 24</div>
+              <div class="roadmap-metric-label">Bảng CSDL Đã Xong (37.5%)</div>
+            </div>
+            <div class="roadmap-metric-card">
+              <div class="roadmap-metric-num" style="color: var(--cyan);">15</div>
+              <div class="roadmap-metric-label">Bảng Cần Tạo Entity (P1)</div>
+            </div>
+            <div class="roadmap-metric-card">
+              <div class="roadmap-metric-num" style="color: var(--purple);">6 / 12</div>
+              <div class="roadmap-metric-label">Phân Hệ Nghiệp Vụ (50%)</div>
+            </div>
+            <div class="roadmap-metric-card">
+              <div class="roadmap-metric-num" style="color: var(--amber);">5</div>
+              <div class="roadmap-metric-label">Giai Đoạn Phát Triển Rõ Ràng</div>
+            </div>
+          </div>
+
+          <!-- Progress Bar Card -->
+          <div class="roadmap-progress-bar-card">
+            <div class="progress-header">
+              <span>Tiến Độ Quy Hoạch Tổng Thể Hệ Thống</span>
+              <span style="color: var(--primary); font-family: 'JetBrains Mono', monospace;">37.5% Hoàn Tất</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" style="width: 37.5%;"></div>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-top: 8px; font-size: 12px; color: var(--text-muted); flex-wrap: wrap; gap: 8px;">
+              <span>Giai đoạn 1: Nền tảng Core (100%)</span>
+              <span>Giai đoạn 2: 15 Entities (Chuẩn bị làm)</span>
+              <span>Giai đoạn 3: Lâm sàng (P2)</span>
+              <span>Giai đoạn 4: CĐHA & Lab (P3)</span>
+              <span>Giai đoạn 5: PDF & Production (P4)</span>
+            </div>
+          </div>
+
+          <!-- Phase Navigation Tabs -->
+          <h2 style="font-size: 20px; font-weight: 800; margin-bottom: 14px;">Lộ Trình Từng Giai Đoạn (Development Phases)</h2>
+          <div class="phase-nav-container" id="phaseNavContainer"></div>
+
+          <!-- Phase Detail Card Container -->
+          <div id="phaseDetailContainer"></div>
+
+          <!-- Interactive 24-Table Backlog Explorer -->
+          <div class="card" style="margin-top: 30px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
+              <div>
+                <h3 style="font-size: 18px; font-weight: 700; color: var(--primary);">Bảng Kế Hoạch Triển Khai Toàn Bộ 24 Bảng CSDL (Backlog Explorer)</h3>
+                <p style="font-size: 13.5px; color: var(--text-sub); margin-top: 4px;">Tra cứu chi tiết từng bảng SQL, tên Entity C# dự kiến, phân hệ mục tiêu và độ ưu tiên thực hiện.</p>
+              </div>
+            </div>
+
+            <!-- Backlog Filter Bar -->
+            <div class="backlog-filter-bar" id="backlogFilterBar"></div>
+
+            <!-- Backlog Search Box -->
+            <div class="backlog-search-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+              <input type="text" id="backlogSearchInput" placeholder="Tìm nhanh theo tên bảng (vd: vital_signs, lab, prescription...), Entity C#, phân hệ...">
+            </div>
+
+            <div style="overflow-x: auto;">
+              <table class="backlog-table">
+                <thead>
+                  <tr>
+                    <th>Bảng SQL</th>
+                    <th>Thực Thể C# (Entity)</th>
+                    <th>Phân Hệ / Thư Mục</th>
+                    <th>Endpoints & Chức Năng Dự Kiến</th>
+                    <th>Giai Đoạn</th>
+                    <th>Trạng Thái</th>
+                  </tr>
+                </thead>
+                <tbody id="backlogTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Immediate Action Checklist -->
+          <div class="checklist-card" id="nextActionChecklist">
+            <h3 style="font-size: 18px; font-weight: 800; color: var(--cyan); margin-bottom: 6px;">
+              Danh Mục Công Việc Ưu Tiên Số 1 (Kế Hoạch Bắt Tay Vào Làm Ngay)
+            </h3>
+            <p style="font-size: 13.5px; color: var(--text-sub); margin-bottom: 16px;">
+              Các tác vụ kỹ thuật cụ thể đã sẵn sàng để triển khai ngay trong buổi tiếp theo để đưa hệ thống tiến lên Giai đoạn 2:
+            </p>
+            <div class="checklist-item">
+              <div class="checklist-check next">&rarr;</div>
+              <div class="checklist-content">
+                <div class="checklist-title">1. Khởi tạo 15 C# Entities trong VnuaCare.Data/Systems/Context/</div>
+                <div class="checklist-desc">Tạo lần lượt: VcVitalSigns.cs, VcSpecialistExams.cs, VcDiseaseCatalog.cs, VcHealthRecordDiagnoses.cs, VcLabIndicatorCatalog.cs, VcMedicalServices.cs, VcStaffRegisteredServices.cs, VcLabTestOrders.cs, VcLabTestResults.cs, VcDiagnosticReports.cs, VcImagingAttachments.cs, VcMedicationCatalog.cs, VcPrescriptions.cs, VcPrescriptionDetails.cs, VcAuditLogs.cs.</div>
+              </div>
+            </div>
+            <div class="checklist-item">
+              <div class="checklist-check next">&rarr;</div>
+              <div class="checklist-content">
+                <div class="checklist-title">2. Đăng ký DbSet&lt;T&gt; trong Dual DbContext</div>
+                <div class="checklist-desc">Khai báo đồng bộ 15 DbSet mới vào cả VnuaCareDataContext (Write) và VnuaCareReadDataContext (Read) để sẵn sàng phục vụ Commands & Queries.</div>
+              </div>
+            </div>
+            <div class="checklist-item">
+              <div class="checklist-check next">&rarr;</div>
+              <div class="checklist-content">
+                <div class="checklist-title">3. Viết Module VitalSigns (Khám Thể Lực & Dấu Hiệu Sinh Tồn)</div>
+                <div class="checklist-desc">Triển khai SaveVitalSignsCommand (tính chỉ số BMI tự động từ chiều cao/cân nặng) và GetVitalSignsByRecordIdQuery có tích hợp Redis Cache.</div>
+              </div>
+            </div>
+            <div class="checklist-item">
+              <div class="checklist-check next">&rarr;</div>
+              <div class="checklist-content">
+                <div class="checklist-title">4. Viết Module SpecialistExams & DiseaseCatalog (ICD-10)</div>
+                <div class="checklist-desc">Hỗ trợ bác sĩ khám chuyên khoa Tai Mũi Họng, Mắt, Răng Hàm Mặt, Da Liễu và chẩn đoán theo mã ICD-10 chuẩn Bộ Y Tế.</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+
+      <footer class="portal-footer">
+        <div>Hệ thống Y tế &amp; Sức khỏe Cán bộ • Học viện Nông nghiệp Việt Nam (VNUA)</div>
+        <div style="margin-top: 4px; font-size: 12px;">VnuaCare-API • Clean Architecture 5 Tầng • CQRS MediatR • QuestPDF • MailKit • Audit Interceptor</div>
+      </footer>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script src="cqrs-catalog-data.js"></script>
+  <script src="portal-enhancements.js"></script>
+</body>
+</html>
