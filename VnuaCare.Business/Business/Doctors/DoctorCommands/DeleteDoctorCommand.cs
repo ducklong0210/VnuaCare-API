@@ -45,7 +45,7 @@ public class DeleteDoctorCommand : IRequest<Unit>
             if (currentUserRole != Role.SUPER_ADMIN.ToString() &&
                 currentUserRole != Role.HEALTH_ADMIN.ToString())
             {
-                throw new UnauthorizedAccessException("Bạn không có quyền xóa cán bộ.");
+                throw new UnauthorizedAccessException("Bạn không có quyền xóa bác sĩ.");
             }
 
             var doctorId = request.DoctorId;
@@ -57,7 +57,7 @@ public class DeleteDoctorCommand : IRequest<Unit>
 
             if (data == null)
             {
-                throw new ArgumentException("doctor not found");
+                throw new ArgumentException($"Không tìm thấy hồ sơ bác sĩ có ID '{doctorId}'.");
             }
 
             // Tìm tài khoản User liên kết tương ứng

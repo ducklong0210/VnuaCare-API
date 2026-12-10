@@ -55,7 +55,7 @@ public class GetFilterEmailLogQuery : IRequest<PaginationList<EmailLogModel>>
                 query = query.Where(x => x.SentStatus.ToLower() == status);
             }
 
-            // Lọc theo loại đối tượng tham chiếu (HealthCheckupRecord, ForgotPassword, System)
+            // Lọc theo loại đối tượng tham chiếu (HealthCheckupRecord, System)
             if (!string.IsNullOrWhiteSpace(filter.ReferenceType) && filter.ReferenceType != "string")
             {
                 string refType = filter.ReferenceType.Trim().ToLower();

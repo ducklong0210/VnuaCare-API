@@ -420,17 +420,17 @@ const dbSchema = {
     category: "1. Quản trị & Định danh",
     name: "vc_email_logs",
     entity: "VcEmailLogs.cs",
-    description: "Bảng nhật ký gửi Email cảnh báo sức khỏe suy giảm và mã OTP khôi phục mật khẩu qua MailKit SMTP.",
+    description: "Bảng nhật ký gửi Email cảnh báo sức khỏe suy giảm và thông báo hệ thống qua MailKit SMTP.",
     columns: [
       { name: "email_log_id", type: "int", key: "PK (Identity)", nullable: false, desc: "Khóa chính bản ghi nhật ký email" },
       { name: "code", type: "varchar(50)", key: "-", nullable: false, desc: "Mã tra cứu tự sinh (VD: LOG-A1B2C3D4)" },
       { name: "to_email", type: "varchar(255)", key: "-", nullable: false, desc: "Địa chỉ email người nhận" },
       { name: "subject", type: "nvarchar(500)", key: "-", nullable: false, desc: "Tiêu đề email đã gửi" },
-      { name: "body", type: "nvarchar(max)", key: "-", nullable: true, desc: "Nội dung HTML đã gửi (ẩn nội dung nhạy cảm nếu là PasswordReset)" },
+      { name: "body", type: "nvarchar(max)", key: "-", nullable: true, desc: "Nội dung HTML đã gửi" },
       { name: "sent_status", type: "varchar(30)", key: "-", nullable: false, desc: "Trạng thái gửi: Success hoặc Failed" },
       { name: "error_message", type: "nvarchar(max)", key: "-", nullable: true, desc: "Thông báo lỗi SMTP chi tiết nếu gửi thất bại" },
       { name: "created_date", type: "datetime2", key: "-", nullable: false, desc: "Thời điểm gửi email" },
-      { name: "reference_type", type: "varchar(50)", key: "-", nullable: true, desc: "Nghiệp vụ liên kết: HealthCheckupRecord, ForgotPassword, System" },
+      { name: "reference_type", type: "varchar(50)", key: "-", nullable: true, desc: "Nghiệp vụ liên kết: HealthCheckupRecord, System" },
       { name: "reference_id", type: "int", key: "-", nullable: false, desc: "ID bản ghi tham chiếu (VD: RecordId của hồ sơ khám)" }
     ]
   }
@@ -3274,7 +3274,7 @@ function initSearch() {
 
     if (val.includes("pdf") || val.includes("questpdf") || val.includes("in sổ") || val.includes("xuất phiếu")) {
       switchSection("sec-pdf");
-    } else if (val.includes("email") || val.includes("mail") || val.includes("smtp") || val.includes("cảnh báo") || val.includes("otp") || val.includes("quên mật khẩu")) {
+    } else if (val.includes("email") || val.includes("mail") || val.includes("smtp") || val.includes("cảnh báo")) {
       switchSection("sec-email");
     } else if (val.includes("audit") || val.includes("interceptor") || val.includes("chỉnh sửa") || val.includes("nhật ký")) {
       switchSection("sec-audit");

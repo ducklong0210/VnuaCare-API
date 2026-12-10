@@ -203,8 +203,11 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-// HTTP is allowed only for the explicitly selected local mobile-LAN development profile.
-if (!(app.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("MobileLanEnabled")))
+// Bỏ qua HTTPS Redirection khi chạy sau Reverse Proxy / Cloudflare Tunnel (DisableHttpsRedirection=true) hoặc Mobile LAN dev
+var disableHttpsRedirect =
+    builder.Configuration.GetValue<bool>("DisableHttpsRedirection") ||
+    (app.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("MobileLanEnabled"));
+if (!disableHttpsRedirect)
 {
     app.UseHttpsRedirection();
 }

@@ -66,6 +66,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: "Production"
       ASPNETCORE_HTTP_PORTS: "5049"
+      DisableHttpsRedirection: "true"
       TZ: "Asia/Ho_Chi_Minh"
       AllowedHosts: "*"
       ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=${DB_NAME:-VnuaCareDB};User Id=sa;Password=${MSSQL_SA_PASSWORD};MultipleActiveResultSets=true;TrustServerCertificate=True"

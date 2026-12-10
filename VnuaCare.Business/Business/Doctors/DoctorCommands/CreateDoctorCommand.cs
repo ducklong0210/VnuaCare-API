@@ -51,10 +51,16 @@ public class CreateDoctorCommand : IRequest<Unit>
             if (currentUserRole != Role.SUPER_ADMIN.ToString() &&
                 currentUserRole != Role.HEALTH_ADMIN.ToString())
             {
-                throw new UnauthorizedAccessException("role?");
+                throw new UnauthorizedAccessException("Bạn không có quyền thêm mới bác sĩ (Yêu cầu quyền Quản trị viên).");
             }
 
             #region Kiểm tra tính hợp lệ (Validation)
+
+            // Kiểm tra mã bác sĩ
+            if (string.IsNullOrWhiteSpace(model.DoctorCode))
+            {
+                throw new ArgumentException("Mã bác sĩ không được để trống.");
+            }
 
             // Kiểm tra định dạng Email
             if (string.IsNullOrWhiteSpace(model.Email) || !ValidationUtils.IsEmail(model.Email))
@@ -65,7 +71,7 @@ public class CreateDoctorCommand : IRequest<Unit>
             // Kiểm tra Chuyên khoa
             if (model.SpecialtyId <= 0)
             {
-                throw new ArgumentException("Vui long dien chuyen khoa");
+                throw new ArgumentException("Vui lòng chọn chuyên khoa hợp lệ.");
             }
 
             // Kiểm tra trùng Mã bác sĩ trong CSDL
@@ -73,7 +79,7 @@ public class CreateDoctorCommand : IRequest<Unit>
                 .AnyAsync(x => x.DoctorCode == model.DoctorCode.Trim(), cancellationToken);
             if (checkCode)
             {
-                throw new ArgumentException($"Mã bac si '{model.DoctorCode}' đã tồn tại trên hệ thống.");
+                throw new ArgumentException($"Mã bác sĩ '{model.DoctorCode}' đã tồn tại trên hệ thống.");
             }
             
             #endregion

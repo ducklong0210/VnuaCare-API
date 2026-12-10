@@ -27,7 +27,7 @@ public record EmailLogModel
 public record EmailLogFilterModel : BaseQueryFilterModel
 {
     public string? SentStatus { get; set; }      // Lọc theo trạng thái: Success / Failed
-    public string? ReferenceType { get; set; }   // Lọc theo nghiệp vụ: HealthCheckupRecord, ForgotPassword, System
+    public string? ReferenceType { get; set; }   // Lọc theo nghiệp vụ: HealthCheckupRecord, System
     public int? ReferenceId { get; set; }        // Lọc theo ID bản ghi liên kết (ví dụ RecordId)
     public DateTime? FromDate { get; set; }      // Lọc từ ngày gửi
     public DateTime? ToDate { get; set; }        // Lọc đến ngày gửi

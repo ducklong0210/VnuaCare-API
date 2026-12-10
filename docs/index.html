@@ -86,7 +86,7 @@
           <span class="nav-text">CSDL Toàn bộ 25 Bảng</span>
         </a>
         <a class="nav-item" data-target="sec-catalog">
-          <span class="nav-text">Danh Mục 79 API &amp; Lệnh CQRS</span>
+          <span class="nav-text">Danh Mục 77 API &amp; Lệnh CQRS</span>
         </a>
         <a class="nav-item" data-target="sec-lifecycle">
           <span class="nav-text">Vòng đời Request &amp; Response</span>
@@ -155,7 +155,7 @@
                 <div class="stat-label">Bảng CSDL (17 Entities)</div>
               </div>
               <div class="stat-card">
-                <div class="stat-number">79</div>
+                <div class="stat-number">77</div>
                 <div class="stat-label">Endpoints CQRS RESTful</div>
               </div>
             </div>
@@ -164,8 +164,8 @@
           <h2 style="font-size: 22px; font-weight: 800; margin-bottom: 20px;">Lối Tắt Khám Phá Tài Liệu</h2>
           <div class="grid-3" style="margin-bottom: 16px;">
             <div class="card shortcut-card shortcut-emerald" onclick="switchSection('sec-catalog')" style="cursor: pointer;">
-              <div class="card-title" style="color: var(--primary);">Danh Mục 79 API &amp; Lệnh CQRS</div>
-              <p style="color: var(--text-sub); font-size: 13.5px;">Tra cứu toàn bộ 79 Endpoints thuộc 14 Controllers kèm đúng tên Command/Query MediatR, quyền RBAC và mã EF Core LINQ thay cho SQL thuần.</p>
+              <div class="card-title" style="color: var(--primary);">Danh Mục 77 API &amp; Lệnh CQRS</div>
+              <p style="color: var(--text-sub); font-size: 13.5px;">Tra cứu toàn bộ 77 Endpoints thuộc 14 Controllers kèm đúng tên Command/Query MediatR, quyền RBAC và mã EF Core LINQ thay cho SQL thuần.</p>
             </div>
             <div class="card shortcut-card shortcut-cyan" onclick="switchSection('sec-pdf')" style="cursor: pointer;">
               <div class="card-title" style="color: var(--cyan);">Xuất &amp; In Sổ Khám PDF (QuestPDF)</div>
@@ -173,7 +173,7 @@
             </div>
             <div class="card shortcut-card shortcut-purple" onclick="switchSection('sec-email')" style="cursor: pointer;">
               <div class="card-title" style="color: var(--purple);">Gửi Email (MailKit) &amp; Cảnh Báo</div>
-              <p style="color: var(--text-sub); font-size: 13.5px;">Chi tiết SMTP Port 587 STARTTLS, gửi cảnh báo sức khỏe suy giảm đa năm, cấp OTP quên mật khẩu và tự động ghi nhật ký vc_email_logs.</p>
+              <p style="color: var(--text-sub); font-size: 13.5px;">Chi tiết SMTP Port 587 STARTTLS, gửi cảnh báo sức khỏe suy giảm đa năm cho cán bộ và tự động ghi nhật ký vc_email_logs.</p>
             </div>
           </div>
 
@@ -769,9 +769,9 @@ _cacheService.Remove(AuthorizationConstant.BuildCacheKey());</code></pre>
         <section class="doc-section" id="sec-email">
           <div class="section-header-flex">
             <div>
-              <h1 class="section-main-title">Hệ Thống Gửi Email (MailKit SMTP), Cảnh Báo Sức Khỏe &amp; OTP</h1>
+              <h1 class="section-main-title">Hệ Thống Gửi Email (MailKit SMTP) &amp; Cảnh Báo Sức Khỏe</h1>
               <p class="section-lead">
-                Phân hệ gửi Email tự động sử dụng thư viện <strong>MailKit + MimeKit</strong> qua máy chủ SMTP bảo mật <strong>STARTTLS (Port 587)</strong>, phục vụ hai nghiệp vụ chính: <strong>Cảnh báo cán bộ suy giảm sức khỏe qua các năm</strong> và <strong>Khôi phục mật khẩu bằng mã OTP 6 số</strong>, kèm cơ chế tự động lưu nhật ký vào bảng <code>vc_email_logs</code> trong khối <code>finally</code>.
+                Phân hệ gửi Email tự động sử dụng thư viện <strong>MailKit + MimeKit</strong> qua máy chủ SMTP bảo mật <strong>STARTTLS (Port 587)</strong>, phục vụ nghiệp vụ <strong>Cảnh báo cán bộ suy giảm sức khỏe qua các năm</strong> và thông báo hệ thống, kèm cơ chế tự động lưu nhật ký vào bảng <code>vc_email_logs</code> trong khối <code>finally</code>.
               </p>
             </div>
             <div class="section-badges-row">
@@ -790,7 +790,7 @@ _cacheService.Remove(AuthorizationConstant.BuildCacheKey());</code></pre>
               <div class="feature-step">
                 <div class="feature-step-num">1. CQRS COMMAND</div>
                 <div class="feature-step-title">Tạo Nội Dung HTML</div>
-                <div class="feature-step-desc"><code>SendHealthDeclineAlertCommand</code> hoặc <code>ForgotPasswordCommand</code> kiểm tra quyền, chống gửi trùng và dựng HTML.</div>
+                <div class="feature-step-desc"><code>SendHealthDeclineAlertCommand</code> kiểm tra quyền, chống gửi trùng và dựng bảng HTML đối chiếu 2 kỳ khám.</div>
               </div>
               <div class="feature-step">
                 <div class="feature-step-num">2. EMAIL SERVICE</div>
@@ -814,8 +814,7 @@ _cacheService.Remove(AuthorizationConstant.BuildCacheKey());</code></pre>
           <div class="feature-tab-bar" id="emailTabBar">
             <button class="feature-tab-btn active" data-email-tab="smtp-service">1. Cấu Hình SMTP &amp; EmailService</button>
             <button class="feature-tab-btn" data-email-tab="health-alert">2. Cảnh Báo Suy Giảm Sức Khỏe</button>
-            <button class="feature-tab-btn" data-email-tab="forgot-otp">3. Quên Mật Khẩu &amp; Mã OTP</button>
-            <button class="feature-tab-btn" data-email-tab="email-logs">4. Nhật Ký Email &amp; Giao Diện UI</button>
+            <button class="feature-tab-btn" data-email-tab="email-logs">3. Nhật Ký Email &amp; Giao Diện UI</button>
           </div>
           <div id="emailTabContent"></div>
         </section>
@@ -943,13 +942,13 @@ _cacheService.Remove(AuthorizationConstant.BuildCacheKey());</code></pre>
         <section class="doc-section" id="sec-catalog">
           <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
             <div>
-              <h1 style="font-size: 28px; font-weight: 800; margin-bottom: 8px;">Danh Mục 79 API &amp; Trình Tra Cứu Lệnh CQRS (Live Console)</h1>
+              <h1 style="font-size: 28px; font-weight: 800; margin-bottom: 8px;">Danh Mục 77 API &amp; Trình Tra Cứu Lệnh CQRS (Live Console)</h1>
               <p style="color: var(--text-sub); font-size: 15px; max-width: 960px;">
-                Toàn bộ <strong>79 Endpoints thực tế thuộc 14 Controllers</strong> (bao gồm <strong>Xuất PDF QuestPDF</strong>, <strong>Gửi Email cảnh báo / OTP</strong>, <strong>Nhật ký chỉnh sửa Audit</strong> và <strong>Quản trị Cache</strong>). Nhấp chọn bất kỳ Endpoint nào để xem chính xác <strong>Lệnh CQRS (MediatR Command / Query + EF Core LINQ)</strong> thay cho câu SQL thuần, dùng thử Payload JSON và kiểm tra quy tắc bảo mật RBAC.
+                Toàn bộ <strong>77 Endpoints thực tế thuộc 14 Controllers</strong> (bao gồm <strong>Xuất PDF QuestPDF</strong>, <strong>Gửi Email cảnh báo sức khỏe</strong>, <strong>Nhật ký chỉnh sửa Audit</strong> và <strong>Quản trị Cache</strong>). Nhấp chọn bất kỳ Endpoint nào để xem chính xác <strong>Lệnh CQRS (MediatR Command / Query + EF Core LINQ)</strong> thay cho câu SQL thuần, dùng thử Payload JSON và kiểm tra quy tắc bảo mật RBAC.
               </p>
             </div>
             <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-              <span class="badge-tag badge-green" id="apiTotalBadge" style="font-size: 13px; padding: 6px 12px;">79 Endpoints • 14 Controllers</span>
+              <span class="badge-tag badge-green" id="apiTotalBadge" style="font-size: 13px; padding: 6px 12px;">77 Endpoints • 14 Controllers</span>
               <span class="badge-tag badge-blue" style="font-size: 13px; padding: 6px 12px;">100% CQRS + EF Core LINQ</span>
             </div>
           </div>
@@ -975,7 +974,7 @@ _cacheService.Remove(AuthorizationConstant.BuildCacheKey());</code></pre>
               <div class="group-filter-wrap">
                 <select id="apiGroupSelect" class="api-group-select">
                   <option value="ALL">Tất cả 14 phân hệ</option>
-                  <option value="Xác thực">1. Xác thực &amp; Quên mật khẩu (Auth)</option>
+                  <option value="Xác thực">1. Xác thực phiên (Auth)</option>
                   <option value="Người dùng">2. Tài khoản Người dùng (Users)</option>
                   <option value="Cán bộ">3. Cán bộ VNUA (Staffs)</option>
                   <option value="Bác sĩ">4. Bác sĩ MEDLATEC (Doctors)</option>
@@ -997,7 +996,7 @@ _cacheService.Remove(AuthorizationConstant.BuildCacheKey());</code></pre>
               </div>
             </div>
             <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 12.5px; color: var(--text-muted); flex-wrap: wrap; gap: 6px;">
-              <span id="apiFilterCount">Hiển thị 79 / 79 endpoints</span>
+              <span id="apiFilterCount">Hiển thị 77 / 77 endpoints</span>
               <span>Mẹo: Nhấp vào bất kỳ dòng Endpoint nào để mở mã lệnh CQRS (MediatR + EF Core LINQ) và thử nghiệm Payload ngay bên dưới</span>
             </div>
           </div>

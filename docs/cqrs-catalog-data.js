@@ -249,28 +249,6 @@ _cacheService.Remove(cacheKey);`;
       sampleRequest: { refreshToken: "r9f3K8p..." }
     }),
     ep({
-      id: "auth_forgot", method: "POST", route: "/api/v1/authorization/forgot-password", group: "Xác thực",
-      controller: "AuthorizationController.cs", cqrsName: "ForgotPasswordCommand", cqrsType: "Command",
-      roles: "Public", cache: "Lưu OTP 15p + Cooldown 60s",
-      auditInfo: "Không sửa bảng nghiệp vụ; Email OTP được ghi nhật ký vào vc_email_logs (referenceType = ForgotPassword).",
-      desc: "Sinh mã OTP 6 số, lưu Cache 15 phút (chống spam 60 giây) và gửi Email HTML xác thực qua MailKit SMTP.",
-      businessRule: "Kiểm tra email tồn tại trong vc_users -> Kiểm tra khóa cooldown 60s bằng _cacheService.GetAsync<string> -> Sinh mã OTP 6 chữ số -> Lưu Cache TTL 15 phút -> Gọi _emailService.SendEmailAsync(...).",
-      ctorArgs: "model",
-      linqBody: `var user = await _dataContext.VcUsers.FirstOrDefaultAsync(u => u.Email == email && u.IsActive, ct);\nvar cooldown = await _cacheService.GetAsync<string>($"otp_cooldown_{email}");\nif (!string.IsNullOrEmpty(cooldown)) throw new ArgumentException("Vui lòng đợi 60 giây trước khi yêu cầu mã mới.");\nvar otp = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();\nawait _cacheService.Set($"otp_{email}", otp, new DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(15) });\nawait _emailService.SendEmailAsync(email, "[VnuaCare] Mã OTP đặt lại mật khẩu", htmlBody, "ForgotPassword", user.UserId);`,
-      sampleRequest: { email: "longnd@vnua.edu.vn" },
-      mockResponse: { statusCode: 200, message: "Success", data: { message: "Mã OTP đã được gửi đến email của bạn (có hiệu lực 15 phút)." }, traceId: "0HN9A1:04", duration: 680 }
-    }),
-    ep({
-      id: "auth_reset_otp", method: "POST", route: "/api/v1/authorization/reset-password", group: "Xác thực",
-      controller: "AuthorizationController.cs", cqrsName: "ResetPasswordWithTokenCommand", cqrsType: "Command",
-      roles: "Public", cache: "Đọc & Xóa khóa OTP",
-      auditInfo: "Ghi UPDATE vc_users vào vc_audit_logs với cột Password được che thành '*** (Đã thay đổi)'.",
-      desc: "Xác nhận mã OTP từ Cache và đặt lại mật khẩu mới (băm BCrypt), hủy OTP ngay sau khi dùng.",
-      ctorArgs: "model",
-      linqBody: `var cachedOtp = await _cacheService.GetAsync<string>($"otp_{email}");\nif (string.IsNullOrEmpty(cachedOtp) || cachedOtp != model.Otp.Trim())\n    throw new ArgumentException("Mã OTP không hợp lệ hoặc đã hết hạn.");\nuser.Password = _passwordHasher.HashPassword(model.NewPassword);\nawait _dataContext.SaveChangesAsync(ct);\n_cacheService.Remove($"otp_{email}");`,
-      sampleRequest: { email: "longnd@vnua.edu.vn", otp: "482915", newPassword: "NewPassword@2026" }
-    }),
-    ep({
       id: "auth_check", method: "GET", route: "/api/v1/authorization/check-token", group: "Xác thực",
       controller: "AuthorizationController.cs", cqrsName: "CheckTokenQuery", cqrsType: "Query",
       roles: "Mọi vai trò đăng nhập", cache: "Không",
@@ -816,7 +794,7 @@ _cacheService.Remove(cacheKey);`;
       id: "email_filter", method: "POST", route: "/api/v1/emaillogs/filter", group: "Nhật ký Email",
       controller: "EmailLogController.cs", cqrsName: "GetFilterEmailLogQuery", cqrsType: "Query",
       roles: "SUPER_ADMIN, HEALTH_ADMIN", cache: "Không (Đọc trực tiếp)",
-      desc: "Lọc và phân trang lịch sử gửi Email (trạng thái Success/Failed, loại HealthCheckupRecord/ForgotPassword, ngày gửi).",
+      desc: "Lọc và phân trang lịch sử gửi Email (trạng thái Success/Failed, loại HealthCheckupRecord/System, ngày gửi).",
       ctorArgs: "filter",
       linqBody: `var query = _readContext.VcEmailLogs.AsNoTracking();\n// Lọc theo SentStatus, ReferenceType, ReferenceId, FromDate, ToDate, TextSearch\n// OrderByDescending(x => x.CreatedDate) -> Skip/Take -> PaginationList<EmailLogModel>`,
       sampleRequest: { sentStatus: "", referenceType: "HealthCheckupRecord", textSearch: "", pageNumber: 1, pageSize: 10 },
@@ -1241,7 +1219,7 @@ _cacheService.Remove(cacheKey);`;
     if (!navContainer || !contentContainer) return;
 
     const groupsOrder = [
-      { id: "auth", group: "Xác thực", title: "1. Xác thực & OTP", controller: "AuthorizationController (/api/v1/authorization)" },
+      { id: "auth", group: "Xác thực", title: "1. Xác thực phiên", controller: "AuthorizationController (/api/v1/authorization)" },
       { id: "users", group: "Người dùng", title: "2. Tài khoản Users", controller: "UserController (/api/v1/users)" },
       { id: "staffs", group: "Cán bộ", title: "3. Cán bộ VNUA", controller: "StaffController (/api/v1/staffs)" },
       { id: "doctors", group: "Bác sĩ", title: "4. Bác sĩ MEDLATEC", controller: "DoctorController (/api/v1/doctors)" },

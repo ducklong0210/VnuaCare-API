@@ -279,7 +279,7 @@ public void Compose(IDocumentContainer container)
 
               <ul class="feature-bullet-list" style="margin-top:14px;">
                 <li><strong>Ghi log bất biến trong khối <code>finally</code>:</strong> Dù gửi thành công (<code>Success</code>) hay gặp lỗi mạng/sai App Password (<code>Failed</code> + <code>ErrorMessage</code>), hệ thống luôn tạo một DI Scope riêng qua <code>IServiceScopeFactory</code> để ghi vào bảng <code>vc_email_logs</code>.</li>
-                <li><strong>Ẩn nội dung nhạy cảm:</strong> Khi <code>referenceType == "PasswordReset"</code>, cột <code>body</code> lưu thành <code>[Nội dung xác thực đã được ẩn]</code> để bảo mật.</li>
+                <li><strong>Phân loại nghiệp vụ:</strong> Phân biệt rõ email cảnh báo sức khỏe định kỳ (<code>HealthCheckupRecord</code> gắn với <code>RecordId</code>) và thông báo hệ thống (<code>System</code>).</li>
               </ul>
             </div>
 
@@ -378,51 +378,10 @@ foreach (var item in declinedList)
         </div>
       `,
 
-      "forgot-otp": `
-        <div class="card feature-detail-card">
-          <h3 style="font-size:18px; font-weight:800; color:var(--primary); margin-bottom:8px;">
-            3. Luồng CQRS Quên Mật Khẩu &amp; Xác Thực Mã OTP 6 Số
-          </h3>
-          <p style="color:var(--text-sub); font-size:14px; line-height:1.65;">
-            Khi người dùng quên mật khẩu, hệ thống phối hợp <strong>Cache (InMemory / Redis)</strong> và <strong>MailKit SMTP</strong> để cấp mã OTP ngắn hạn an toàn mà không cần thêm bảng tạm trong SQL Server.
-          </p>
-          <div class="feature-detail-grid">
-            <div>
-              <ul class="feature-bullet-list">
-                <li><strong>Chống spam gửi mail (Rate Limit 60s):</strong> Trước khi gửi OTP, <code>ForgotPasswordCommand</code> kiểm tra khóa <code>otp_cooldown_{email}</code> bằng <code>_cacheService.GetAsync&lt;string&gt;</code> (chỉ đọc, không ghi đè null).</li>
-                <li><strong>OTP ngẫu nhiên chuẩn mật mã:</strong> Sinh 6 chữ số bằng <code>RandomNumberGenerator</code>, lưu Cache với <code>AbsoluteExpirationRelativeToNow = 15 phút</code>.</li>
-                <li><strong>Ghi nhận nhật ký đồng nhất:</strong> Gửi qua <code>_emailService.SendEmailAsync(..., referenceType: "ForgotPassword", referenceId: user.UserId)</code> để đồng bộ bộ lọc phân loại trên UI.</li>
-                <li><strong>Đặt lại mật khẩu một lần dùng:</strong> <code>ResetPasswordWithTokenCommand</code> đối chiếu OTP -> băm mật khẩu mới bằng BCrypt -> <strong>xóa ngay khóa OTP khỏi Cache</strong> để không thể tái sử dụng.</li>
-              </ul>
-            </div>
-            <div>
-              ${codeBox("ForgotPasswordCommand.cs", `// Bước 1: Yêu cầu gửi OTP (POST /api/v1/authorization/forgot-password)
-var cooldown = await _cacheService.GetAsync<string>(cooldownKey);
-if (!string.IsNullOrEmpty(cooldown))
-    throw new ArgumentException("Vui lòng đợi 60 giây trước khi gửi lại mã OTP.");
-
-await _cacheService.Set(cooldownKey, "1", new DistributedCacheEntryOptions {
-    AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(60)
-});
-await _cacheService.Set(cacheKey, otp, new DistributedCacheEntryOptions {
-    AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(15)
-});
-await _emailService.SendEmailAsync(user.Email, "[VnuaCare] Mã OTP đặt lại mật khẩu",
-    htmlBody, referenceType: "ForgotPassword", referenceId: user.UserId);
-
-// Bước 2: Xác thực OTP & Đổi mật khẩu (POST /api/v1/authorization/reset-password)
-var cachedOtp = await _cacheService.GetAsync<string>(cacheKey);
-if (string.IsNullOrEmpty(cachedOtp) || cachedOtp != model.Otp.Trim())
-    throw new ArgumentException("Mã OTP không hợp lệ hoặc đã hết hạn.");`, "emailCodeOtp")}
-            </div>
-          </div>
-        </div>
-      `,
-
       "email-logs": `
         <div class="card feature-detail-card">
           <h3 style="font-size:18px; font-weight:800; color:var(--primary); margin-bottom:8px;">
-            4. Tra Cứu Nhật Ký Email (EmailLogController) &amp; Màn Hình Quản Trị UI
+            3. Tra Cứu Nhật Ký Email (EmailLogController) &amp; Màn Hình Quản Trị UI
           </h3>
           <p style="color:var(--text-sub); font-size:14px; line-height:1.65;">
             Mọi Email đi qua <code>EmailService</code> đều hiển thị ngay tại mục <strong>Nhật ký gửi email</strong> trong giao diện Quản trị (chỉ dành cho <code>SUPER_ADMIN</code> và <code>HEALTH_ADMIN</code>).
@@ -430,7 +389,7 @@ if (string.IsNullOrEmpty(cachedOtp) || cachedOtp != model.Otp.Trim())
           <div class="feature-detail-grid">
             <div>
               <ul class="feature-bullet-list">
-                <li><strong>POST /api/v1/emaillogs/filter</strong> (<code>GetFilterEmailLogQuery</code>): Lọc theo trạng thái (<code>Success</code>/<code>Failed</code>), loại nghiệp vụ (<code>HealthCheckupRecord</code>/<code>ForgotPassword</code>/<code>System</code>), khoảng ngày gửi và tìm theo mã log/email/tiêu đề.</li>
+                <li><strong>POST /api/v1/emaillogs/filter</strong> (<code>GetFilterEmailLogQuery</code>): Lọc theo trạng thái (<code>Success</code>/<code>Failed</code>), loại nghiệp vụ (<code>HealthCheckupRecord</code>/<code>System</code>), khoảng ngày gửi và tìm theo mã log/email/tiêu đề.</li>
                 <li><strong>GET /api/v1/emaillogs/{id}</strong> (<code>GetEmailLogByIdQuery</code>): Lấy đầy đủ nội dung HTML và thông báo lỗi SMTP chi tiết.</li>
                 <li><strong>Xem trước HTML an toàn trên UI:</strong> <code>EmailDetailModal.jsx</code> hiển thị nội dung email trong thẻ <code>&lt;iframe srcDoc={body} sandbox="" /&gt;</code> cách ly hoàn toàn JavaScript.</li>
                 <li><strong>Nút gửi cảnh báo trực tiếp:</strong> Từ màn hình <code>SearchEmailList.jsx</code> có thể mở <code>HealthAlertModal.jsx</code> xem danh sách 19 cán bộ suy giảm sức khỏe, gửi lẻ từng người hoặc gửi hàng loạt theo đợt khám.</li>

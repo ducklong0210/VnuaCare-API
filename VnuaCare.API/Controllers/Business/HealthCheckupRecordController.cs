@@ -132,7 +132,6 @@ public class HealthCheckupRecordController : ApiControllerBase
     /// <param name="id">ID hồ sơ khám sức khỏe</param>
     /// <returns>Tệp nhị phân application/pdf tải trực tiếp về máy</returns>
     [HttpGet, Route("{id}/export-pdf")]
-    [Produces("application/pdf")]
     [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
     public async Task<IActionResult> ExportPdf([FromRoute] int id)
     {

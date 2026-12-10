@@ -41,7 +41,7 @@ public class VcEmailLogs
     public DateTime CreatedDate { get; set; } = DateTime.Now; // Thời điểm gửi email
 
     [Column("reference_type", TypeName = "varchar(50)")]
-    public string? ReferenceType { get; set; } // Loại nghiệp vụ liên kết (System, HealthCheckupRecord, ForgotPassword)
+    public string? ReferenceType { get; set; } // Loại nghiệp vụ liên kết (HealthCheckupRecord, System)
 
     [Column("reference_id", TypeName = "int")]
     public int ReferenceId { get; set; } // ID bản ghi liên kết (ví dụ: RecordId của hồ sơ khám)
