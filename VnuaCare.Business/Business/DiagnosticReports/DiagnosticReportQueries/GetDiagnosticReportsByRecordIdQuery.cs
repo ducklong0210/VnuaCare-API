@@ -67,7 +67,7 @@ public class GetDiagnosticReportsByRecordIdQuery : IRequest<List<DiagnosticRepor
                     var norm = request.ModalityType.Trim().ToUpperInvariant();
                     query = query.Where(x => x.ModalityType == norm);
                 }
-
+                // giảm dần theo mốc tgian
                 var list = await query
                     .OrderByDescending(x => x.PerformedAt)
                     .Select(x => new DiagnosticReportModel

@@ -71,7 +71,6 @@ public class GetLabTestsByRecordIdQuery : IRequest<List<LabTestOrderModel>>
                     {
                         OrderId = o.OrderId,
                         RecordId = o.RecordId,
-                        ServiceId = o.ServiceId,
                         SampleBarcode = o.SampleBarcode,
                         SampleType = o.SampleType,
                         CollectedAt = o.CollectedAt,

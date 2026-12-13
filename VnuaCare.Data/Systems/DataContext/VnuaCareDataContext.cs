@@ -38,5 +38,4 @@ public class VnuaCareDataContext : DbContext
     public DbSet<VcLabTestOrders> VcLabTestOrders { get; set; }                // Quản lý phiếu chỉ định xét nghiệm (vc_lab_test_orders)
     public DbSet<VcLabTestResults> VcLabTestResults { get; set; }              // Quản lý kết quả chỉ số xét nghiệm (vc_lab_test_results)
     public DbSet<VcCheckupCampaigns> VcCheckupCampaigns { get; set; }
-    public DbSet<VcCampaignRegistrations> VcCampaignRegistrations { get; set; }
 }

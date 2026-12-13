@@ -36,5 +36,4 @@ public class VnuaCareReadDataContext : DbContext
     public DbSet<VcLabTestOrders> VcLabTestOrders { get; set; }                // Đọc phiếu chỉ định xét nghiệm
     public DbSet<VcLabTestResults> VcLabTestResults { get; set; }              // Đọc kết quả chỉ số xét nghiệm
     public DbSet<VcCheckupCampaigns> VcCheckupCampaigns { get; set; }
-    public DbSet<VcCampaignRegistrations> VcCampaignRegistrations { get; set; }
 }

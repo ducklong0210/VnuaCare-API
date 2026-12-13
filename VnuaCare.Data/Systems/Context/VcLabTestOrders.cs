@@ -20,9 +20,6 @@ public class VcLabTestOrders
     [Column("record_id", TypeName = "int")]
     public int RecordId { get; set; } // Khóa ngoại: ID hồ sơ khám sức khỏe liên kết
 
-    [Column("service_id", TypeName = "int")]
-    public int? ServiceId { get; set; } // Khóa ngoại tùy chọn: ID dịch vụ y tế tương ứng (nếu có)
-
     [Column("sample_barcode", TypeName = "varchar(50)")]
     public string? SampleBarcode { get; set; } // Mã vạch dán trên ống mẫu bệnh phẩm (mặc định kế thừa mã SID của hồ sơ)
 

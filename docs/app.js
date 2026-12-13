@@ -69,48 +69,6 @@ const dbSchema = {
       { name: "is_active", type: "bit", key: "Default: 1", nullable: true, desc: "Trạng thái sử dụng" }
     ]
   },
-  vc_disease_catalog: {
-    category: "2. Danh mục Nền tảng",
-    name: "vc_disease_catalog",
-    entity: "VcDiseaseCatalog.cs",
-    description: "Danh mục Bệnh tật Quốc tế chuẩn ICD-10 phục vụ chẩn đoán bệnh án chuẩn hóa y khoa.",
-    columns: [
-      { name: "disease_id", type: "int", key: "PK (Identity)", nullable: false, desc: "ID bệnh" },
-      { name: "icd10_code", type: "varchar(20)", key: "UK (Unique)", nullable: false, desc: "Mã ICD-10 (ví dụ: I10, E11, J00)" },
-      { name: "disease_name_vi", type: "nvarchar(255)", key: "-", nullable: false, desc: "Tên bệnh tiếng Việt (Tăng huyết áp vô căn)" },
-      { name: "disease_name_en", type: "varchar(255)", key: "-", nullable: true, desc: "Tên bệnh tiếng Anh (Essential hypertension)" },
-      { name: "disease_chapter", type: "nvarchar(100)", key: "-", nullable: true, desc: "Chương bệnh ICD-10 (Chương IX: Bệnh hệ tuần hoàn)" }
-    ]
-  },
-  vc_medical_services: {
-    category: "2. Danh mục Nền tảng",
-    name: "vc_medical_services",
-    entity: "VcMedicalServices.cs",
-    description: "Danh mục các dịch vụ khám chữa bệnh, xét nghiệm và chẩn đoán hình ảnh.",
-    columns: [
-      { name: "service_id", type: "int", key: "PK (Identity)", nullable: false, desc: "ID dịch vụ" },
-      { name: "service_code", type: "varchar(50)", key: "UK (Unique)", nullable: false, desc: "Mã dịch vụ y tế (XN_MAU, XQ_NGUC)" },
-      { name: "service_name", type: "nvarchar(255)", key: "-", nullable: false, desc: "Tên dịch vụ (Tổng phân tích tế bào máu, X-Quang phổi)" },
-      { name: "service_type", type: "varchar(30)", key: "-", nullable: false, desc: "Loại dịch vụ (LAB, IMAGING, CLINICAL)" },
-      { name: "target_gender", type: "varchar(10)", key: "Default: 'ALL'", nullable: true, desc: "Dành cho đối tượng (ALL, MALE, FEMALE)" },
-      { name: "is_mandatory", type: "bit", key: "Default: 1", nullable: true, desc: "Bắt buộc trong gói khám hay tùy chọn thêm" },
-      { name: "price", type: "numeric(12,2)", key: "Default: 0", nullable: true, desc: "Đơn giá dịch vụ (VNĐ)" }
-    ]
-  },
-  vc_medication_catalog: {
-    category: "2. Danh mục Nền tảng",
-    name: "vc_medication_catalog",
-    entity: "VcMedicationCatalog.cs",
-    description: "Danh mục dược phẩm, biệt dược và hoạt chất phục vụ kê đơn thuốc điện tử.",
-    columns: [
-      { name: "medication_id", type: "int", key: "PK (Identity)", nullable: false, desc: "ID thuốc" },
-      { name: "medication_code", type: "varchar(50)", key: "UK (Unique)", nullable: false, desc: "Mã thuốc (ví dụ: MED-PARA-500)" },
-      { name: "brand_name", type: "nvarchar(255)", key: "-", nullable: false, desc: "Tên biệt dược (Panadol Extra)" },
-      { name: "active_ingredient", type: "nvarchar(255)", key: "-", nullable: false, desc: "Hoạt chất (Paracetamol + Caffeine)" },
-      { name: "dosage_form", type: "nvarchar(100)", key: "-", nullable: true, desc: "Dạng bào chế (Viên nén bao phim)" },
-      { name: "unit", type: "nvarchar(50)", key: "-", nullable: false, desc: "Đơn vị tính (Viên, Gói, Hộp)" }
-    ]
-  },
   vc_lab_indicator_catalog: {
     category: "2. Danh mục Nền tảng",
     name: "vc_lab_indicator_catalog",
@@ -182,33 +140,7 @@ const dbSchema = {
       { name: "start_date", type: "date", key: "-", nullable: false, desc: "Ngày bắt đầu khám" },
       { name: "end_date", type: "date", key: "-", nullable: false, desc: "Ngày kết thúc đợt khám" },
       { name: "hospital_partner", type: "nvarchar(255)", key: "Default: BVĐK MEDLATEC", nullable: true, desc: "Đơn vị y tế phối hợp" },
-      { name: "status", type: "varchar(20)", key: "Default: 'PLANNING'", nullable: true, desc: "Trạng thái (PLANNING, IN_PROGRESS, COMPLETED)" }
-    ]
-  },
-  vc_campaign_registrations: {
-    category: "4. Kế hoạch Đợt khám",
-    name: "vc_campaign_registrations",
-    entity: "VcCampaignRegistrations.cs",
-    description: "Lịch đăng ký tham gia đợt khám và trạng thái điểm danh thực tế (Check-in) của cán bộ.",
-    columns: [
-      { name: "registration_id", type: "int", key: "PK (Identity)", nullable: false, desc: "Khóa chính lượt đăng ký" },
-      { name: "campaign_id", type: "int", key: "FK -> vc_checkup_campaigns", nullable: false, desc: "Đợt khám tham gia" },
-      { name: "staff_id", type: "int", key: "FK -> vc_staffs", nullable: false, desc: "Cán bộ đăng ký" },
-      { name: "scheduled_date", type: "date", key: "-", nullable: false, desc: "Ngày hẹn đến khám" },
-      { name: "checkin_status", type: "varchar(20)", key: "Default: 'REGISTERED'", nullable: true, desc: "Trạng thái (REGISTERED, CHECKED_IN, CANCELLED)" },
-      { name: "checkin_time", type: "datetime2", key: "-", nullable: true, desc: "Thời điểm quét thẻ check-in tại bàn lễ tân" }
-    ]
-  },
-  vc_staff_registered_services: {
-    category: "4. Kế hoạch Đợt khám",
-    name: "vc_staff_registered_services",
-    entity: "VcStaffRegisteredServices.cs",
-    description: "Các gói dịch vụ khám nâng cao hoặc xét nghiệm thêm mà cán bộ đăng ký ngoài gói cơ bản.",
-    columns: [
-      { name: "reg_service_id", type: "int", key: "PK (Identity)", nullable: false, desc: "Khóa chính" },
-      { name: "registration_id", type: "int", key: "FK -> vc_campaign_registrations", nullable: false, desc: "Lượt đăng ký khám" },
-      { name: "service_id", type: "int", key: "FK -> vc_medical_services", nullable: false, desc: "Dịch vụ y tế đăng ký thêm" },
-      { name: "status", type: "varchar(20)", key: "Default: 'PENDING'", nullable: true, desc: "Trạng thái thực hiện (PENDING, COMPLETED)" }
+      { name: "status", type: "varchar(20)", key: "Default: 'PLANNING'", nullable: true, desc: "Trạng thái (PLANNING, ONGOING, COMPLETED, CANCELLED)" }
     ]
   },
 
@@ -304,19 +236,6 @@ const dbSchema = {
       { name: "created_at", type: "datetime2", key: "Default: getdate()", nullable: true, desc: "Thời điểm khám" }
     ]
   },
-  vc_health_record_diagnoses: {
-    category: "5. Hồ sơ Khám & Lâm sàng",
-    name: "vc_health_record_diagnoses",
-    entity: "VcHealthRecordDiagnoses.cs",
-    description: "Danh sách các bệnh lý được chẩn đoán liên kết với mã ICD-10.",
-    columns: [
-      { name: "record_diagnosis_id", type: "int", key: "PK (Identity)", nullable: false, desc: "Khóa chính" },
-      { name: "record_id", type: "int", key: "FK -> vc_health_checkup_records", nullable: false, desc: "Hồ sơ khám" },
-      { name: "disease_id", type: "int", key: "FK -> vc_disease_catalog", nullable: false, desc: "Mã bệnh danh mục ICD-10" },
-      { name: "is_primary", type: "bit", key: "Default: 0", nullable: true, desc: "Có phải chẩn đoán bệnh chính hay bệnh kèm theo" },
-      { name: "diagnosis_note", type: "nvarchar(max)", key: "-", nullable: true, desc: "Ghi chú chẩn đoán lâm sàng" }
-    ]
-  },
 
   // 6. Cận lâm sàng & Xét nghiệm
   vc_lab_test_orders: {
@@ -327,9 +246,8 @@ const dbSchema = {
     columns: [
       { name: "order_id", type: "int", key: "PK (Identity)", nullable: false, desc: "Khóa chính chỉ định xét nghiệm" },
       { name: "record_id", type: "int", key: "FK -> vc_health_checkup_records", nullable: false, desc: "Hồ sơ khám" },
-      { name: "service_id", type: "int", key: "FK -> vc_medical_services", nullable: true, desc: "Dịch vụ xét nghiệm" },
       { name: "sample_barcode", type: "varchar(50)", key: "-", nullable: true, desc: "Mã vạch dán trên ống nghiệm (LIS Barcode)" },
-      { name: "sample_type", type: "varchar(30)", key: "-", nullable: false, desc: "Loại bệnh phẩm (BLOOD, URINE, STOOL)" },
+      { name: "sample_type", type: "nvarchar(50)", key: "-", nullable: false, desc: "Loại bệnh phẩm tiếng Việt chuẩn UTF-8 (MÁU, NƯỚC TIỂU)" },
       { name: "collected_at", type: "datetime2", key: "-", nullable: true, desc: "Thời điểm lấy mẫu máu/nước tiểu" },
       { name: "received_at", type: "datetime2", key: "-", nullable: true, desc: "Thời điểm phòng Lab nhận mẫu" },
       { name: "status", type: "varchar(20)", key: "Default: 'PENDING'", nullable: true, desc: "Trạng thái (PENDING, PROCESSING, COMPLETED)" }
@@ -370,50 +288,6 @@ const dbSchema = {
       { name: "reading_doctor_id", type: "int", key: "FK -> vc_doctors", nullable: true, desc: "Bác sĩ đọc kết quả" },
       { name: "approving_doctor_id", type: "int", key: "FK -> vc_doctors", nullable: true, desc: "Bác sĩ duyệt kết quả" },
       { name: "performed_at", type: "datetime2", key: "Default: getdate()", nullable: true, desc: "Thời điểm thực hiện" }
-    ]
-  },
-  vc_imaging_attachments: {
-    category: "7. Chẩn đoán hình ảnh",
-    name: "vc_imaging_attachments",
-    entity: "VcImagingAttachments.cs",
-    description: "File ảnh đính kèm chi tiết của phim chụp X-Quang, siêu âm.",
-    columns: [
-      { name: "attachment_id", type: "int", key: "PK (Identity)", nullable: false, desc: "Khóa chính tệp đính kèm" },
-      { name: "report_id", type: "int", key: "FK -> vc_diagnostic_reports", nullable: false, desc: "Thuộc phiếu chẩn đoán hình ảnh nào" },
-      { name: "file_url", type: "varchar(500)", key: "-", nullable: false, desc: "Đường dẫn file lưu trữ trên Server/Cloud S3" },
-      { name: "file_type", type: "varchar(20)", key: "-", nullable: false, desc: "Định dạng file (DICOM, JPEG, PNG, PDF)" },
-      { name: "file_size_bytes", type: "bigint", key: "-", nullable: true, desc: "Dung lượng tệp (bytes)" },
-      { name: "caption", type: "nvarchar(255)", key: "-", nullable: true, desc: "Chú thích góc chụp" },
-      { name: "created_at", type: "datetime2", key: "Default: getdate()", nullable: true, desc: "Thời điểm upload" }
-    ]
-  },
-
-  // 8. Đơn thuốc & Điều trị
-  vc_prescriptions: {
-    category: "8. Đơn thuốc & Điều trị",
-    name: "vc_prescriptions",
-    entity: "VcPrescriptions.cs",
-    description: "Đơn thuốc do bác sĩ kê dựa trên kết luận hồ sơ khám sức khỏe.",
-    columns: [
-      { name: "prescription_id", type: "int", key: "PK (Identity)", nullable: false, desc: "Khóa chính đơn thuốc" },
-      { name: "record_id", type: "int", key: "FK -> vc_health_checkup_records", nullable: false, desc: "Hồ sơ khám y tế" },
-      { name: "prescribing_doctor_id", type: "int", key: "FK -> vc_doctors", nullable: false, desc: "Bác sĩ kê đơn" },
-      { name: "doctor_advice", type: "nvarchar(max)", key: "-", nullable: true, desc: "Lời dặn dò dùng thuốc và chế độ ăn" },
-      { name: "follow_up_date", type: "date", key: "-", nullable: true, desc: "Ngày hẹn tái khám" }
-    ]
-  },
-  vc_prescription_details: {
-    category: "8. Đơn thuốc & Điều trị",
-    name: "vc_prescription_details",
-    entity: "VcPrescriptionDetails.cs",
-    description: "Chi tiết từng loại thuốc, liều lượng và cách dùng trong đơn thuốc.",
-    columns: [
-      { name: "detail_id", type: "int", key: "PK (Identity)", nullable: false, desc: "Khóa chính dòng thuốc" },
-      { name: "prescription_id", type: "int", key: "FK -> vc_prescriptions", nullable: false, desc: "Thuộc đơn thuốc nào" },
-      { name: "medication_id", type: "int", key: "FK -> vc_medication_catalog", nullable: false, desc: "Thuốc trong danh mục" },
-      { name: "quantity", type: "int", key: "-", nullable: false, desc: "Số lượng cấp phát" },
-      { name: "dosage_instruction", type: "nvarchar(255)", key: "-", nullable: false, desc: "Hướng dẫn liều dùng (Sáng 1 viên, tối 1 viên sau ăn)" },
-      { name: "duration_days", type: "int", key: "-", nullable: true, desc: "Dùng trong bao nhiêu ngày" }
     ]
   },
   vc_email_logs: {

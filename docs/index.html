@@ -83,7 +83,7 @@
 
         <div class="nav-group-title">Cơ sở Dữ liệu &amp; Luồng API</div>
         <a class="nav-item" data-target="sec-database">
-          <span class="nav-text">CSDL Toàn bộ 25 Bảng</span>
+          <span class="nav-text">CSDL Toàn bộ 16 Bảng</span>
         </a>
         <a class="nav-item" data-target="sec-catalog">
           <span class="nav-text">Danh Mục 77 API &amp; Lệnh CQRS</span>
@@ -151,8 +151,8 @@
                 <div class="stat-label">Controllers / Phân Hệ</div>
               </div>
               <div class="stat-card">
-                <div class="stat-number">25</div>
-                <div class="stat-label">Bảng CSDL (17 Entities)</div>
+                <div class="stat-number">16</div>
+                <div class="stat-label">Bảng CSDL (16/16 Entities)</div>
               </div>
               <div class="stat-card">
                 <div class="stat-number">77</div>
@@ -202,8 +202,8 @@
               <p style="color: var(--text-sub); font-size: 13.5px;">Cơ chế Access Token (120 phút), Refresh Token Rotation (7 ngày), BCrypt băm mật khẩu và IContextAccessor trích xuất UserId, Role, IP.</p>
             </div>
             <div class="card" onclick="switchSection('sec-database')" style="cursor: pointer;">
-              <div class="card-title">CSDL Toàn Bộ 25 Bảng</div>
-              <p style="color: var(--text-sub); font-size: 13.5px;">Tra cứu chi tiết 25 bảng SQL Server (bao gồm vc_email_logs, vc_audit_logs, 5 bảng lâm sàng &amp; xét nghiệm) kèm khóa chính, khóa ngoại.</p>
+              <div class="card-title">CSDL Toàn Bộ 16 Bảng Đang Dùng</div>
+              <p style="color: var(--text-sub); font-size: 13.5px;">Tra cứu chi tiết 16 bảng SQL Server đang vận hành thực tế (100% ánh xạ Entity EF Core, đã dọn sạch các bảng không dùng).</p>
             </div>
           </div>
         </section>
@@ -895,12 +895,12 @@ _cacheService.Remove(AuthorizationConstant.BuildCacheKey());</code></pre>
         <section class="doc-section" id="sec-database">
           <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
             <div>
-              <h1 style="font-size: 28px; font-weight: 800; margin-bottom: 8px;">Cơ Sở Dữ Liệu Toàn Diện &amp; Tra Cứu Toàn Bộ 25 Bảng (Schema Explorer)</h1>
+              <h1 style="font-size: 28px; font-weight: 800; margin-bottom: 8px;">Cơ Sở Dữ Liệu Toàn Diện &amp; Tra Cứu Toàn Bộ 16 Bảng Đang Dùng (Schema Explorer)</h1>
               <p style="color: var(--text-sub); font-size: 15px;">
-                Nhấp chuột vào từng bảng trong số 25 bảng SQL Server bên dưới (bao gồm <code>vc_email_logs</code> và <code>vc_audit_logs</code>) để tra cứu chi tiết cột, kiểu dữ liệu, khóa chính PK và khóa ngoại FK.
+                Nhấp chuột vào từng bảng trong số 16 bảng SQL Server đang vận hành thực tế (100% có Entity &amp; API) để tra cứu chi tiết cột, kiểu dữ liệu, khóa chính PK và khóa ngoại FK.
               </p>
             </div>
-            <span class="badge-tag badge-blue" style="font-size: 13px; padding: 6px 12px;">SQL Server 2022 • 25 Tables</span>
+            <span class="badge-tag badge-blue" style="font-size: 13px; padding: 6px 12px;">SQL Server 2022 • 16 Tables</span>
           </div>
 
           <!-- Interactive Database Explorer -->

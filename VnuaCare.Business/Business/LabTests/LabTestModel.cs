@@ -53,7 +53,6 @@ public record LabTestOrderModel
 {
     public int OrderId { get; init; }                            // ID phiếu chỉ định xét nghiệm
     public int RecordId { get; init; }                           // ID hồ sơ khám sức khỏe liên kết
-    public int? ServiceId { get; init; }                         // ID dịch vụ xét nghiệm (tùy chọn)
     public string? SampleBarcode { get; init; }                  // Mã vạch dán trên mẫu bệnh phẩm
     public string SampleType { get; init; } = string.Empty;      // Loại mẫu bệnh phẩm (MÁU, NƯỚC TIỂU...)
     public DateTime? CollectedAt { get; init; }                  // Thời gian lấy mẫu
@@ -70,7 +69,6 @@ public record CreateLabTestOrderModel
     [Required(ErrorMessage = "ID hồ sơ khám sức khỏe không được để trống")]
     public int RecordId { get; init; }                           // ID hồ sơ khám cần tạo phiếu xét nghiệm
 
-    public int? ServiceId { get; init; }                         // ID dịch vụ y tế (tùy chọn)
     public string? SampleBarcode { get; init; }                  // Mã vạch mẫu (để trống hệ thống tự lấy theo mã SID hồ sơ)
 
     [Required(ErrorMessage = "Loại mẫu bệnh phẩm không được để trống (ví dụ: MÁU, NƯỚC TIỂU)")]

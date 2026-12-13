@@ -89,7 +89,6 @@ public class CreateLabTestOrderCommand : IRequest<int>
             var order = new VcLabTestOrders
             {
                 RecordId = model.RecordId,
-                ServiceId = (model.ServiceId.HasValue && model.ServiceId.Value > 0) ? model.ServiceId.Value : null,
                 SampleBarcode = string.IsNullOrWhiteSpace(model.SampleBarcode) ? record.SidCode : model.SampleBarcode.Trim(),
                 SampleType = model.SampleType.Trim().ToUpperInvariant(),
                 CollectedAt = model.CollectedAt ?? DateTime.Now,
