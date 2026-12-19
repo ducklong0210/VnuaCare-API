@@ -32,7 +32,7 @@ TABLE_EXISTS=$("$SQLCMD" -S "${DB_HOST},1433" -U sa -P "$SA_PASS" -d "$DB_NAME" 
 if [ "$TABLE_EXISTS" = "1" ]; then
   echo "[db-init] Database [${DB_NAME}] da co bang dbo.vc_users -> Bo qua nap du lieu mau (giu nguyen du lieu cu)."
 else
-  echo "[db-init] Dang khoi tao 25 bang + du lieu mau cho [${DB_NAME}] tu /init/init.sql..."
+  echo "[db-init] Dang khoi tao 16 bang + du lieu mau cho [${DB_NAME}] tu /init/init.sql..."
   "$SQLCMD" -S "${DB_HOST},1433" -U sa -P "$SA_PASS" -d "$DB_NAME" -C -f 65001 -b -i /init/init.sql
   echo "[db-init] Khoi tao database [${DB_NAME}] thanh cong!"
 fi

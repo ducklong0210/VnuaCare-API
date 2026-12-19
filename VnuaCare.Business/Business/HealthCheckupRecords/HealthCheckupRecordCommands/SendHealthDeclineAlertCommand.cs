@@ -13,9 +13,12 @@ using VnuaCare.Shared.Enums;
 
 namespace VnuaCare.Business.Business.HealthCheckupRecords.HealthCheckupRecordCommands;
 
+/// <summary>
+/// Command gửi email cảnh báo theo dõi sức khỏe cho các cán bộ bị tụt hạng phân loại sức khỏe so với kỳ khám trước
+/// </summary>
 public class SendHealthDeclineAlertCommand : IRequest<SendHealthAlertResultModel>
 {
-    public SendHealthAlertRequestModel Model { get; }
+    public SendHealthAlertRequestModel Model { get; } // Tham số lọc đợt khám / hồ sơ cụ thể và cờ cho phép gửi lại
 
     public SendHealthDeclineAlertCommand(SendHealthAlertRequestModel model)
     {
@@ -24,9 +27,9 @@ public class SendHealthDeclineAlertCommand : IRequest<SendHealthAlertResultModel
 
     public class Handler : IRequestHandler<SendHealthDeclineAlertCommand, SendHealthAlertResultModel>
     {
-        private readonly IMediator _mediator;
-        private readonly IEmailService _emailService;
-        private readonly IContextAccessor _contextAccessor;
+        private readonly IMediator _mediator;              // Dùng gọi GetDeclinedHealthRecordsQuery để lấy danh sách suy giảm sức khỏe
+        private readonly IEmailService _emailService;      // Dịch vụ gửi Email SMTP & tự động ghi log vào vc_email_logs
+        private readonly IContextAccessor _contextAccessor; // Lấy vai trò người dùng đang thực hiện gửi cảnh báo
 
         public Handler(IMediator mediator, IEmailService emailService, Func<IContextAccessor> contextAccessor)
         {
@@ -35,8 +38,12 @@ public class SendHealthDeclineAlertCommand : IRequest<SendHealthAlertResultModel
             _contextAccessor = contextAccessor();
         }
 
+        /// <summary>
+        /// Kiểm tra quyền, lọc danh sách cán bộ suy giảm sức khỏe, chống gửi trùng và lần lượt gửi email cảnh báo
+        /// </summary>
         public async Task<SendHealthAlertResultModel> Handle(SendHealthDeclineAlertCommand request, CancellationToken cancellationToken)
         {
+            // 1. Chỉ cho phép Quản trị viên, Quản trị y tế hoặc Bác sĩ gửi email cảnh báo
             var currentUserRole = _contextAccessor.Role;
             if (currentUserRole != Role.SUPER_ADMIN.ToString() &&
                 currentUserRole != Role.HEALTH_ADMIN.ToString() &&
@@ -45,6 +52,7 @@ public class SendHealthDeclineAlertCommand : IRequest<SendHealthAlertResultModel
                 throw new UnauthorizedAccessException("Chỉ Quản trị viên y tế hoặc Bác sĩ mới có quyền gửi email cảnh báo sức khỏe.");
             }
 
+            // 2. Truy vấn danh sách hồ sơ bị suy giảm phân loại sức khỏe trong đợt khám (hoặc lọc riêng 1 RecordId)
             var model = request.Model;
             var declinedList = await _mediator.Send(new GetDeclinedHealthRecordsQuery(model.CampaignId), cancellationToken);
 
@@ -58,6 +66,7 @@ public class SendHealthDeclineAlertCommand : IRequest<SendHealthAlertResultModel
                 TotalDeclinedFound = declinedList.Count
             };
 
+            // 3. Duyệt từng cán bộ: bỏ qua nếu đã gửi trước đó (trừ khi bật ForceResend) và thực hiện gửi mail
             foreach (var item in declinedList)
             {
                 if (item.AlertSentAt.HasValue && !model.ForceResend)
@@ -98,6 +107,9 @@ public class SendHealthDeclineAlertCommand : IRequest<SendHealthAlertResultModel
             return result;
         }
 
+        /// <summary>
+        /// Tạo nội dung HTML (đã mã hóa chống XSS) hiển thị bảng so sánh phân loại sức khỏe, kết luận và chân trang VnuaCare
+        /// </summary>
         private static string BuildAlertHtmlBody(DeclinedHealthRecordModel item)
         {
             string name = WebUtility.HtmlEncode(item.StaffName);

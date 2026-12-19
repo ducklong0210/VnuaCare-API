@@ -9,16 +9,16 @@ namespace VnuaCare.Business.Business.EmailLogs;
 /// </summary>
 public record EmailLogModel
 {
-    public int EmailLogId { get; init; }
-    public string Code { get; init; } = string.Empty;
-    public string ToEmail { get; init; } = string.Empty;
-    public string Subject { get; init; } = string.Empty;
-    public string? Body { get; init; }
-    public string SentStatus { get; init; } = string.Empty;
-    public string? ErrorMessage { get; init; }
-    public DateTime CreatedDate { get; init; }
-    public string? ReferenceType { get; init; }
-    public int ReferenceId { get; init; }
+    public int EmailLogId { get; init; }                  // Khóa chính nhật ký gửi email
+    public string Code { get; init; } = string.Empty;     // Mã định danh nhật ký (VD: LOG-XXXXXXXX)
+    public string ToEmail { get; init; } = string.Empty;  // Địa chỉ email người nhận
+    public string Subject { get; init; } = string.Empty;  // Tiêu đề email đã gửi
+    public string? Body { get; init; }                    // Nội dung HTML đã gửi (được ẩn nếu là PasswordReset)
+    public string SentStatus { get; init; } = string.Empty; // Trạng thái gửi: Success / Failed
+    public string? ErrorMessage { get; init; }            // Thông báo lỗi chi tiết từ SMTP nếu gửi thất bại
+    public DateTime CreatedDate { get; init; }            // Thời điểm hệ thống thực hiện gửi email
+    public string? ReferenceType { get; init; }           // Phân loại nghiệp vụ (HealthCheckupRecord, PasswordReset, System)
+    public int ReferenceId { get; init; }                 // ID bản ghi nghiệp vụ liên kết
 }
 
 /// <summary>

@@ -1,9 +1,8 @@
 -- ============================================================================
--- VnuaCareDB - File SQL All-In-One chuẩn Cloud (MonsterASP / Azure SQL / SQL Server)
--- 1. Đã bỏ "CREATE SCHEMA dbo;" và bỏ cứng tên "VnuaCareDB." (chạy được với mọi tên DB)
--- 2. Đã bổ sung bảng dbo.vc_email_logs và cột dbo.vc_users.full_name khớp code EF Core hiện tại
--- 3. Đã đổi cột full_name ở vc_doctors/vc_staffs sang NULL để EF Core thêm mới không bị lỗi
--- 4. Đã sắp xếp lại toàn bộ lệnh INSERT theo đúng thứ tự Khóa ngoại (Foreign Key)
+-- VnuaCareDB - File SQL All-In-One chuẩn 16 bảng cốt lõi (Docker / Cloud / SQL Server)
+-- 1. Đã bỏ "CREATE SCHEMA dbo;", bỏ sysdiagrams và bỏ cứng tên "VnuaCareDB."
+-- 2. Đồng bộ 16 bảng đúng với cấu trúc Entity EF Core hiện tại (bỏ 9 bảng mở rộng chưa dùng)
+-- 3. Đã sắp xếp toàn bộ lệnh INSERT theo đúng thứ tự Khóa ngoại (Foreign Key)
 -- ============================================================================
 
 -- dbo.vc_checkup_campaigns definition
@@ -42,20 +41,24 @@ CREATE TABLE dbo.vc_departments (
 );
 
 
--- dbo.vc_disease_catalog definition
+-- dbo.vc_email_logs definition
 
 -- Drop table
 
--- DROP TABLE dbo.vc_disease_catalog;
+-- DROP TABLE dbo.vc_email_logs;
 
-CREATE TABLE dbo.vc_disease_catalog (
-	disease_id int IDENTITY(1,1) NOT NULL,
-	icd10_code varchar(20) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
-	disease_name_vi nvarchar(255) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
-	disease_name_en varchar(255) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
-	disease_chapter nvarchar(100) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
-	CONSTRAINT PK__vc_disea__156270659A7E1DDA PRIMARY KEY (disease_id),
-	CONSTRAINT UQ__vc_disea__DEC054C640900C2B UNIQUE (icd10_code)
+CREATE TABLE dbo.vc_email_logs (
+	email_log_id int IDENTITY(1,1) NOT NULL,
+	code varchar(50) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
+	to_email varchar(255) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
+	subject nvarchar(500) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
+	body nvarchar(MAX) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
+	sent_status varchar(30) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
+	error_message nvarchar(MAX) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
+	created_date datetime2 DEFAULT getdate() NOT NULL,
+	reference_type varchar(50) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
+	reference_id int DEFAULT 0 NOT NULL,
+	CONSTRAINT PK__vc_email__9BB49FFCD10C9C41 PRIMARY KEY (email_log_id)
 );
 
 
@@ -78,43 +81,6 @@ CREATE TABLE dbo.vc_lab_indicator_catalog (
 	measuring_device nvarchar(100) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
 	CONSTRAINT PK__vc_lab_i__C365415020333FF1 PRIMARY KEY (indicator_id),
 	CONSTRAINT UQ__vc_lab_i__05BD77396447EAA4 UNIQUE (indicator_code)
-);
-
-
--- dbo.vc_medical_services definition
-
--- Drop table
-
--- DROP TABLE dbo.vc_medical_services;
-
-CREATE TABLE dbo.vc_medical_services (
-	service_id int IDENTITY(1,1) NOT NULL,
-	service_code varchar(50) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
-	service_name nvarchar(255) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
-	service_type varchar(30) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
-	target_gender varchar(10) COLLATE SQL_Latin1_General_CP1_CI_AS DEFAULT 'ALL' NULL,
-	is_mandatory bit DEFAULT 1 NULL,
-	price numeric(12,2) DEFAULT 0 NULL,
-	CONSTRAINT PK__vc_medic__3E0DB8AF5F196EC1 PRIMARY KEY (service_id),
-	CONSTRAINT UQ__vc_medic__5C67610B603F7674 UNIQUE (service_code)
-);
-
-
--- dbo.vc_medication_catalog definition
-
--- Drop table
-
--- DROP TABLE dbo.vc_medication_catalog;
-
-CREATE TABLE dbo.vc_medication_catalog (
-	medication_id int IDENTITY(1,1) NOT NULL,
-	medication_code varchar(50) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
-	brand_name nvarchar(255) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
-	active_ingredient nvarchar(255) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
-	dosage_form nvarchar(100) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
-	unit nvarchar(50) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
-	CONSTRAINT PK__vc_medic__DD94789B6B4A9F59 PRIMARY KEY (medication_id),
-	CONSTRAINT UQ__vc_medic__22CC5A7CDD5291A6 UNIQUE (medication_code)
 );
 
 
@@ -142,9 +108,9 @@ CREATE TABLE dbo.vc_specialties (
 CREATE TABLE dbo.vc_users (
 	user_id int IDENTITY(1,1) NOT NULL,
 	username varchar(100) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
-	full_name nvarchar(255) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
-	email varchar(255) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
+	email varchar(150) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
 	password_hash varchar(255) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
+	full_name nvarchar(255) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
 	[role] varchar(30) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
 	is_active bit DEFAULT 1 NULL,
 	created_at datetime2 DEFAULT getdate() NULL,
@@ -187,11 +153,10 @@ CREATE TABLE dbo.vc_audit_logs (
 CREATE TABLE dbo.vc_doctors (
 	doctor_id int IDENTITY(1,1) NOT NULL,
 	user_id int NULL,
+	specialty_id int NULL,
 	doctor_code varchar(50) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
-	full_name nvarchar(150) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
 	license_number varchar(50) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
 	hospital_name nvarchar(255) COLLATE SQL_Latin1_General_CP1_CI_AS DEFAULT N'Bệnh viện Đa khoa MEDLATEC' NULL,
-	specialty_id int NULL,
 	CONSTRAINT PK__vc_docto__F39935641F76AF34 PRIMARY KEY (doctor_id),
 	CONSTRAINT UQ__vc_docto__A676D50089DE1DD8 UNIQUE (doctor_code),
 	CONSTRAINT UQ__vc_docto__B9BE370ECF169F99 UNIQUE (user_id),
@@ -211,39 +176,18 @@ CREATE TABLE dbo.vc_staffs (
 	user_id int NULL,
 	department_id int NOT NULL,
 	employee_code varchar(50) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
-	full_name nvarchar(150) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
 	gender varchar(10) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
 	date_of_birth date NOT NULL,
 	academic_title nvarchar(50) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
 	job_title nvarchar(100) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
 	phone_number varchar(20) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
 	address nvarchar(255) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
-	staff_code varchar(55) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
 	avatar_url varchar(255) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
 	CONSTRAINT PK__vc_staff__1963DD9C1913C428 PRIMARY KEY (staff_id),
 	CONSTRAINT UQ__vc_staff__B0AA7345D5970767 UNIQUE (employee_code),
 	CONSTRAINT UQ__vc_staff__B9BE370E73F09573 UNIQUE (user_id),
 	CONSTRAINT FK__vc_staffs__depar__607251E5 FOREIGN KEY (department_id) REFERENCES dbo.vc_departments(department_id),
 	CONSTRAINT FK__vc_staffs__user___5F7E2DAC FOREIGN KEY (user_id) REFERENCES dbo.vc_users(user_id)
-);
-
-
--- dbo.vc_campaign_registrations definition
-
--- Drop table
-
--- DROP TABLE dbo.vc_campaign_registrations;
-
-CREATE TABLE dbo.vc_campaign_registrations (
-	registration_id int IDENTITY(1,1) NOT NULL,
-	campaign_id int NOT NULL,
-	staff_id int NOT NULL,
-	scheduled_date date NOT NULL,
-	checkin_status varchar(20) COLLATE SQL_Latin1_General_CP1_CI_AS DEFAULT 'REGISTERED' NULL,
-	checkin_time datetime2 NULL,
-	CONSTRAINT PK__vc_campa__22A298F6FBF31805 PRIMARY KEY (registration_id),
-	CONSTRAINT FK__vc_campai__campa__7755B73D FOREIGN KEY (campaign_id) REFERENCES dbo.vc_checkup_campaigns(campaign_id),
-	CONSTRAINT FK__vc_campai__staff__7849DB76 FOREIGN KEY (staff_id) REFERENCES dbo.vc_staffs(staff_id)
 );
 
 
@@ -258,8 +202,8 @@ CREATE TABLE dbo.vc_health_checkup_records (
 	campaign_id int NOT NULL,
 	staff_id int NOT NULL,
 	sid_code varchar(50) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
-	examination_date date NOT NULL,
-	actual_checkup_date date NULL,
+	examination_date datetime2(0) NOT NULL,
+	actual_checkup_date datetime2(0) NULL,
 	medical_history_personal nvarchar(MAX) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
 	medical_history_family nvarchar(MAX) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
 	health_classification nvarchar(10) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
@@ -274,24 +218,6 @@ CREATE TABLE dbo.vc_health_checkup_records (
 	CONSTRAINT FK__vc_health__campa__01D345B0 FOREIGN KEY (campaign_id) REFERENCES dbo.vc_checkup_campaigns(campaign_id),
 	CONSTRAINT FK__vc_health__concl__03BB8E22 FOREIGN KEY (concluded_by_doctor_id) REFERENCES dbo.vc_doctors(doctor_id),
 	CONSTRAINT FK__vc_health__staff__02C769E9 FOREIGN KEY (staff_id) REFERENCES dbo.vc_staffs(staff_id)
-);
-
-
--- dbo.vc_health_record_diagnoses definition
-
--- Drop table
-
--- DROP TABLE dbo.vc_health_record_diagnoses;
-
-CREATE TABLE dbo.vc_health_record_diagnoses (
-	record_diagnosis_id int IDENTITY(1,1) NOT NULL,
-	record_id int NOT NULL,
-	disease_id int NOT NULL,
-	is_primary bit DEFAULT 0 NULL,
-	diagnosis_note nvarchar(MAX) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
-	CONSTRAINT PK__vc_healt__101C4AB893FDD9E7 PRIMARY KEY (record_diagnosis_id),
-	CONSTRAINT FK__vc_health__disea__336AA144 FOREIGN KEY (disease_id) REFERENCES dbo.vc_disease_catalog(disease_id),
-	CONSTRAINT FK__vc_health__recor__32767D0B FOREIGN KEY (record_id) REFERENCES dbo.vc_health_checkup_records(record_id) ON DELETE CASCADE
 );
 
 
@@ -330,15 +256,13 @@ CREATE TABLE dbo.vc_internal_medicine_exams (
 CREATE TABLE dbo.vc_lab_test_orders (
 	order_id int IDENTITY(1,1) NOT NULL,
 	record_id int NOT NULL,
-	service_id int NULL,
 	sample_barcode varchar(50) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
-	sample_type varchar(30) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
+	sample_type nvarchar(50) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
 	collected_at datetime2 NULL,
 	received_at datetime2 NULL,
 	status varchar(20) COLLATE SQL_Latin1_General_CP1_CI_AS DEFAULT 'PENDING' NULL,
 	CONSTRAINT PK__vc_lab_t__46596229C3BD9F68 PRIMARY KEY (order_id),
-	CONSTRAINT FK__vc_lab_te__recor__17C286CF FOREIGN KEY (record_id) REFERENCES dbo.vc_health_checkup_records(record_id) ON DELETE CASCADE,
-	CONSTRAINT FK__vc_lab_te__servi__18B6AB08 FOREIGN KEY (service_id) REFERENCES dbo.vc_medical_services(service_id)
+	CONSTRAINT FK__vc_lab_te__recor__17C286CF FOREIGN KEY (record_id) REFERENCES dbo.vc_health_checkup_records(record_id) ON DELETE CASCADE
 );
 
 
@@ -360,24 +284,6 @@ CREATE TABLE dbo.vc_lab_test_results (
 	CONSTRAINT PK__vc_lab_t__AFB3C3160A77C4DE PRIMARY KEY (result_id),
 	CONSTRAINT FK__vc_lab_te__indic__214BF109 FOREIGN KEY (indicator_id) REFERENCES dbo.vc_lab_indicator_catalog(indicator_id),
 	CONSTRAINT FK__vc_lab_te__order__2057CCD0 FOREIGN KEY (order_id) REFERENCES dbo.vc_lab_test_orders(order_id) ON DELETE CASCADE
-);
-
-
--- dbo.vc_prescriptions definition
-
--- Drop table
-
--- DROP TABLE dbo.vc_prescriptions;
-
-CREATE TABLE dbo.vc_prescriptions (
-	prescription_id int IDENTITY(1,1) NOT NULL,
-	record_id int NOT NULL,
-	prescribing_doctor_id int NOT NULL,
-	doctor_advice nvarchar(MAX) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
-	follow_up_date date NULL,
-	CONSTRAINT PK__vc_presc__3EE444F85E6D7C4F PRIMARY KEY (prescription_id),
-	CONSTRAINT FK__vc_prescr__presc__3B0BC30C FOREIGN KEY (prescribing_doctor_id) REFERENCES dbo.vc_doctors(doctor_id),
-	CONSTRAINT FK__vc_prescr__recor__3A179ED3 FOREIGN KEY (record_id) REFERENCES dbo.vc_health_checkup_records(record_id) ON DELETE CASCADE
 );
 
 
@@ -403,32 +309,15 @@ CREATE TABLE dbo.vc_specialist_exams (
 	nose_desc nvarchar(MAX) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
 	throat_desc nvarchar(MAX) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
 	skin_desc nvarchar(MAX) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
-	surgical_desc nvarchar(500) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
-	obstetric_desc nvarchar(500) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
 	conclusion nvarchar(MAX) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
 	health_class nvarchar(10) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
 	examining_doctor_id int NULL,
 	created_at datetime2 DEFAULT getdate() NULL,
+	surgical_desc nvarchar(500) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
+	obstetric_desc nvarchar(500) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
 	CONSTRAINT PK__vc_speci__A4E4BF92E6487622 PRIMARY KEY (specialist_exam_id),
 	CONSTRAINT FK__vc_specia__exami__13F1F5EB FOREIGN KEY (examining_doctor_id) REFERENCES dbo.vc_doctors(doctor_id),
 	CONSTRAINT FK__vc_specia__recor__12FDD1B2 FOREIGN KEY (record_id) REFERENCES dbo.vc_health_checkup_records(record_id) ON DELETE CASCADE
-);
-
-
--- dbo.vc_staff_registered_services definition
-
--- Drop table
-
--- DROP TABLE dbo.vc_staff_registered_services;
-
-CREATE TABLE dbo.vc_staff_registered_services (
-	reg_service_id int IDENTITY(1,1) NOT NULL,
-	registration_id int NOT NULL,
-	service_id int NOT NULL,
-	status varchar(20) COLLATE SQL_Latin1_General_CP1_CI_AS DEFAULT 'PENDING' NULL,
-	CONSTRAINT PK__vc_staff__1E5DEF42FDEFF1D6 PRIMARY KEY (reg_service_id),
-	CONSTRAINT FK__vc_staff___regis__7C1A6C5A FOREIGN KEY (registration_id) REFERENCES dbo.vc_campaign_registrations(registration_id) ON DELETE CASCADE,
-	CONSTRAINT FK__vc_staff___servi__7D0E9093 FOREIGN KEY (service_id) REFERENCES dbo.vc_medical_services(service_id)
 );
 
 
@@ -483,64 +372,8 @@ CREATE TABLE dbo.vc_diagnostic_reports (
 	CONSTRAINT FK__vc_diagno__recor__2610A626 FOREIGN KEY (record_id) REFERENCES dbo.vc_health_checkup_records(record_id) ON DELETE CASCADE
 );
 
-
--- dbo.vc_imaging_attachments definition
-
--- Drop table
-
--- DROP TABLE dbo.vc_imaging_attachments;
-
-CREATE TABLE dbo.vc_imaging_attachments (
-	attachment_id int IDENTITY(1,1) NOT NULL,
-	report_id int NOT NULL,
-	file_url varchar(500) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
-	file_type varchar(20) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
-	file_size_bytes bigint NULL,
-	caption nvarchar(255) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
-	created_at datetime2 DEFAULT getdate() NULL,
-	CONSTRAINT PK__vc_imagi__B74DF4E23F6F6A7C PRIMARY KEY (attachment_id),
-	CONSTRAINT FK__vc_imagin__repor__2BC97F7C FOREIGN KEY (report_id) REFERENCES dbo.vc_diagnostic_reports(report_id) ON DELETE CASCADE
-);
-
-
--- dbo.vc_prescription_details definition
-
--- Drop table
-
--- DROP TABLE dbo.vc_prescription_details;
-
-CREATE TABLE dbo.vc_prescription_details (
-	detail_id int IDENTITY(1,1) NOT NULL,
-	prescription_id int NOT NULL,
-	medication_id int NOT NULL,
-	quantity int NOT NULL,
-	dosage_instruction nvarchar(255) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
-	duration_days int NULL,
-	CONSTRAINT PK__vc_presc__38E9A224C11CB749 PRIMARY KEY (detail_id),
-	CONSTRAINT FK__vc_prescr__medic__3EDC53F0 FOREIGN KEY (medication_id) REFERENCES dbo.vc_medication_catalog(medication_id),
-	CONSTRAINT FK__vc_prescr__presc__3DE82FB7 FOREIGN KEY (prescription_id) REFERENCES dbo.vc_prescriptions(prescription_id) ON DELETE CASCADE
-);
--- dbo.vc_email_logs definition (bổ sung theo Entity VcEmailLogs.cs)
-CREATE TABLE dbo.vc_email_logs (
-	email_log_id int IDENTITY(1,1) NOT NULL,
-	code varchar(50) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
-	to_email varchar(255) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
-	subject nvarchar(500) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
-	body nvarchar(MAX) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
-	sent_status varchar(30) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
-	error_message nvarchar(MAX) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
-	created_date datetime2 DEFAULT getdate() NOT NULL,
-	reference_type varchar(50) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
-	reference_id int DEFAULT 0 NOT NULL,
-	CONSTRAINT PK_vc_email_logs PRIMARY KEY (email_log_id)
-);
-
 -- ============================================================================
--- DỮ LIỆU MẪU (ĐÃ SẮP XẾP ĐÚNG THỨ TỰ KHÓA NGOẠI)
--- ============================================================================
-
--- ============================================================================
--- Dữ liệu mẫu sạch chuẩn Demo Hội đồng (đồng bộ 100% từ VnuaCareDB)
+-- Dữ liệu mẫu sạch chuẩn Demo Hội đồng (đồng bộ 16 bảng từ VnuaCareDB)
 -- ============================================================================
 GO
 
@@ -595,33 +428,6 @@ INSERT INTO dbo.[vc_checkup_campaigns] ([campaign_id], [campaign_code], [campaig
 SET IDENTITY_INSERT dbo.[vc_checkup_campaigns] OFF;
 GO
 
--- Seed data: dbo.vc_medical_services (21 rows)
-SET IDENTITY_INSERT dbo.[vc_medical_services] ON;
-INSERT INTO dbo.[vc_medical_services] ([service_id], [service_code], [service_name], [service_type], [target_gender], [is_mandatory], [price]) VALUES
-  (1, 'CK_NOI', N'Khám CK Nội (Thể lực, tuần hoàn, hô hấp, tiêu hóa...)', 'CLINICAL', 'ALL', 1, 0.00),
-  (2, 'SAN_PHU_KHOA', N'Khám sản phụ khoa - Dụng cụ 1 lần', 'CLINICAL', 'FEMALE', 1, 0.00),
-  (3, 'US_ABDOMEN', N'Siêu âm bụng tổng quát', 'IMAGING', 'ALL', 1, 0.00),
-  (4, 'US_THYROID', N'Siêu âm tuyến giáp', 'IMAGING', 'ALL', 1, 0.00),
-  (5, 'US_BREAST', N'Siêu âm tuyến vú', 'IMAGING', 'FEMALE', 1, 0.00),
-  (6, 'XRAY_CHEST', N'Chụp X-quang tim phổi thẳng KTS', 'IMAGING', 'ALL', 1, 0.00),
-  (7, 'ECG', N'Điện tim 12 chuyển đạo', 'EXPLORATION', 'ALL', 1, 0.00),
-  (8, 'ENT_SCOPY', N'Nội soi Tai Mũi Họng', 'EXPLORATION', 'ALL', 1, 0.00),
-  (9, 'BLOOD_18', N'Tổng phân tích máu 18 chỉ số', 'LABORATORY', 'ALL', 1, 0.00),
-  (10, 'URINE_10', N'Tổng phân tích nước tiểu', 'LABORATORY', 'ALL', 1, 0.00),
-  (11, 'GLUCOSE', N'Đường máu (Glucose)', 'LABORATORY', 'ALL', 1, 0.00),
-  (12, 'URIC_ACID', N'Acid Uric máu', 'LABORATORY', 'ALL', 1, 0.00),
-  (13, 'LIPID_PANEL', N'Bộ mỡ máu (Triglycerid, Cholesterol, HDL, LDL)', 'LABORATORY', 'ALL', 1, 0.00),
-  (14, 'RENAL_PANEL', N'Bộ chức năng thận (Ure, Creatinin)', 'LABORATORY', 'ALL', 1, 0.00),
-  (15, 'LIVER_ENZYME', N'Men gan (AST, ALT, GGT)', 'LABORATORY', 'ALL', 1, 0.00),
-  (16, 'HBA1C', N'Xét nghiệm HbA1c (Đường máu 3 tháng)', 'LABORATORY', 'ALL', 0, 165000.00),
-  (17, 'HBSAG', N'HBsAg Cobas: Phát hiện virus viêm gan B', 'LABORATORY', 'ALL', 0, 105000.00),
-  (18, 'HBSAB', N'HBsAb định lượng: Kháng thể viêm gan B', 'LABORATORY', 'ALL', 0, 140000.00),
-  (19, 'AFP_LIVER', N'Tầm soát nguy cơ ung thư Gan (AFP)', 'LABORATORY', 'ALL', 0, 225000.00),
-  (20, 'CEA_COLON', N'Tầm soát nguy cơ ung thư Đại tràng (CEA)', 'LABORATORY', 'ALL', 0, 265000.00),
-  (21, 'PSA_PROSTATE', N'Tầm soát ung thư Tiền liệt tuyến (PSA Total)', 'LABORATORY', 'MALE', 0, 370000.00);
-SET IDENTITY_INSERT dbo.[vc_medical_services] OFF;
-GO
-
 -- Seed data: dbo.vc_lab_indicator_catalog (34 rows)
 SET IDENTITY_INSERT dbo.[vc_lab_indicator_catalog] ON;
 INSERT INTO dbo.[vc_lab_indicator_catalog] ([indicator_id], [indicator_code], [indicator_name], [category_group], [unit], [ref_min], [ref_max], [ref_text_range], [gender_specific], [measuring_device]) VALUES
@@ -662,42 +468,12 @@ INSERT INTO dbo.[vc_lab_indicator_catalog] ([indicator_id], [indicator_code], [i
 SET IDENTITY_INSERT dbo.[vc_lab_indicator_catalog] OFF;
 GO
 
--- Seed data: dbo.vc_disease_catalog (10 rows)
-SET IDENTITY_INSERT dbo.[vc_disease_catalog] ON;
-INSERT INTO dbo.[vc_disease_catalog] ([disease_id], [icd10_code], [disease_name_vi], [disease_name_en], [disease_chapter]) VALUES
-  (1, 'E04.1', N'Nhân tuyến giáp đơn độc', 'Nontoxic single thyroid nodule', N'Bệnh nội tiết, dinh dưỡng và chuyển hóa'),
-  (2, 'E06.3', N'Viêm tuyến giáp tự miễn (Hashimoto)', 'Autoimmune thyroiditis', N'Bệnh nội tiết, dinh dưỡng và chuyển hóa'),
-  (3, 'Z98.89', N'Trạng thái sau phẫu thuật khác (Đã cắt thùy tuyến giáp)', 'Other specified postprocedural states', N'Yếu tố ảnh hưởng đến tình trạng sức khỏe'),
-  (4, 'I10', N'Bệnh tăng huyết áp vô căn (nguyên phát)', 'Essential (primary) hypertension', N'Bệnh hệ tuần hoàn'),
-  (5, 'E78.0', N'Tăng cholesterol máu thuần túy', 'Pure hypercholesterolaemia', N'Bệnh nội tiết, dinh dưỡng và chuyển hóa'),
-  (6, 'E78.1', N'Tăng triglycerid máu thuần túy', 'Pure hyperglyceridaemia', N'Bệnh nội tiết, dinh dưỡng và chuyển hóa'),
-  (7, 'E11', N'Bệnh đái tháo đường không phụ thuộc insulin (Type 2)', 'Type 2 diabetes mellitus', N'Bệnh nội tiết, dinh dưỡng và chuyển hóa'),
-  (8, 'M10.9', N'Bệnh Gút, không xác định (Tăng acid uric)', 'Gout, unspecified', N'Bệnh hệ cơ-xương-khớp và mô liên kết'),
-  (9, 'J02.9', N'Viêm họng cấp / Hạt xơ thanh sau họng', 'Acute pharyngitis, unspecified', N'Bệnh hệ hô hấp'),
-  (10, 'K76.0', N'Thoái hóa mỡ của gan (Gan nhiễm mỡ)', 'Fatty (change of) liver, not elsewhere class', N'Bệnh hệ tiêu hóa');
-SET IDENTITY_INSERT dbo.[vc_disease_catalog] OFF;
-GO
-
--- Seed data: dbo.vc_medication_catalog (8 rows)
-SET IDENTITY_INSERT dbo.[vc_medication_catalog] ON;
-INSERT INTO dbo.[vc_medication_catalog] ([medication_id], [medication_code], [brand_name], [active_ingredient], [dosage_form], [unit]) VALUES
-  (1, 'MED-THY-01', N'Berlthyrox 50mcg', N'Levothyroxine sodium', N'Viên nén', N'Viên'),
-  (2, 'MED-THY-02', N'Berlthyrox 100mcg', N'Levothyroxine sodium', N'Viên nén', N'Viên'),
-  (3, 'MED-HYP-01', N'Amlor 5mg', N'Amlodipine', N'Viên nang', N'Viên'),
-  (4, 'MED-LIP-01', N'Lipitor 20mg', N'Atorvastatin', N'Viên nén bao phim', N'Viên'),
-  (5, 'MED-LIP-02', N'Fenofibrate 200mg', N'Fenofibrate', N'Viên nang', N'Viên'),
-  (6, 'MED-URI-01', N'Allopurinol 300mg', N'Allopurinol', N'Viên nén', N'Viên'),
-  (7, 'MED-ENT-01', N'Siro Bổ phế Nam Hà', N'Bạch chỉ, Cát cánh, Tỳ bà diệp', N'Chai siro 125ml', N'Chai'),
-  (8, 'MED-VIT-01', N'Vitamin 3B (B1, B6, B12)', N'Thiamine, Pyridoxine, Cyanocobalamin', N'Viên bao đường', N'Viên');
-SET IDENTITY_INSERT dbo.[vc_medication_catalog] OFF;
-GO
-
 -- Seed data: dbo.vc_users (60 rows)
 SET IDENTITY_INSERT dbo.[vc_users] ON;
 INSERT INTO dbo.[vc_users] ([user_id], [username], [email], [password_hash], [full_name], [role], [is_active], [created_at], [updated_at], [refresh_token], [refresh_token_expiry_time]) VALUES
-  (1, 'admin', 'nguyenducsas@gmail.com', '$2b$11$BxHORMngiqfcEHruwidEYu.gNgFwMyle67AcCUEOwZqV/1Oov8sEO', N'Quản trị viên hệ thống', 'SUPER_ADMIN', 1, '2026-09-10 08:43:10.650000', '2026-11-23 01:27:20.132631', 'UFQOeq/oDqabVqPfpsHwsOEWtHZfgp5SCLrVAf+NV6Q=', '2026-12-17 00:46:17.475442'),
-  (2, 'longnd', 'nguyenlongtbb2004@gmail.com', '$2b$11$BxHORMngiqfcEHruwidEYu.gNgFwMyle67AcCUEOwZqV/1Oov8sEO', N'Nguyễn Đức Long', 'STAFF', 1, '2026-09-10 08:43:10.650000', '2026-09-10 08:43:10.650000', '7Ay7wHnrN1k8W5Nyxkv4PCjm5GBJtJpADoi8TsvbF00=', '2026-12-15 14:56:07.770053'),
-  (3, 'hatv', 'hatv@vnua.edu.vn', '$2b$11$BxHORMngiqfcEHruwidEYu.gNgFwMyle67AcCUEOwZqV/1Oov8sEO', N'Trần Vũ Hà', 'STAFF', 1, '2026-09-10 08:43:10.650000', '2026-12-09 22:19:51.389076', 'f2RYg5HK7/tcbAYFjOvsfH7xafcx8PKCMcMwBMmOC+w=', '2026-12-17 14:57:24.095939'),
+  (1, 'admin', 'nguyenducsas@gmail.com', '$2b$11$BxHORMngiqfcEHruwidEYu.gNgFwMyle67AcCUEOwZqV/1Oov8sEO', N'Quản trị viên hệ thống', 'SUPER_ADMIN', 1, '2026-09-10 08:43:10.650000', '2026-11-23 01:27:20.132631', 'PDp6hFhbtuTqFwxlvIRF1IyOnL8AmBJy8O6hRSWOqXg=', '2026-12-18 11:20:11.971812'),
+  (2, 'longnd', 'nguyenlongtbb2004@gmail.com', '$2b$11$BxHORMngiqfcEHruwidEYu.gNgFwMyle67AcCUEOwZqV/1Oov8sEO', N'Nguyễn Đức Long', 'STAFF', 1, '2026-09-10 08:43:10.650000', '2026-12-11 00:37:32.789016', '7Ay7wHnrN1k8W5Nyxkv4PCjm5GBJtJpADoi8TsvbF00=', '2026-12-15 14:56:07.770053'),
+  (3, 'hatv', 'hatv@vnua.edu.vn', '$2b$11$BxHORMngiqfcEHruwidEYu.gNgFwMyle67AcCUEOwZqV/1Oov8sEO', N'Trần Vũ Hà', 'STAFF', 1, '2026-09-10 08:43:10.650000', '2026-12-09 22:19:51.389076', 'e+3JabgU5e+C651C6OhqpLovm2hiOf91w0ywp5B5eEM=', '2026-12-18 09:21:17.877243'),
   (4, 'dungpq', 'dungpq@vnua.edu.vn', '$2b$11$BxHORMngiqfcEHruwidEYu.gNgFwMyle67AcCUEOwZqV/1Oov8sEO', N'Phạm Quang Dũng', 'STAFF', 1, '2026-09-10 08:43:10.650000', '2026-09-10 08:43:10.650000', NULL, NULL),
   (5, 'thangnc', 'dun@vnua.edu.vn', '$2b$11$BxHORMngiqfcEHruwidEYu.gNgFwMyle67AcCUEOwZqV/1Oov8sEO', N'Nguyễn Công Thắng', 'STAFF', 1, '2026-09-10 08:43:10.650000', '2026-09-12 10:38:17.609332', NULL, NULL),
   (6, 'kuongnt', 'kuongnt@vnua.edu.vn', '$2b$11$BxHORMngiqfcEHruwidEYu.gNgFwMyle67AcCUEOwZqV/1Oov8sEO', N'Nguyễn Trọng Kương', 'STAFF', 1, '2026-09-10 08:43:10.650000', '2026-12-09 22:20:04.247426', NULL, NULL),
@@ -760,57 +536,57 @@ GO
 
 -- Seed data: dbo.vc_staffs (50 rows)
 SET IDENTITY_INSERT dbo.[vc_staffs] ON;
-INSERT INTO dbo.[vc_staffs] ([staff_id], [user_id], [department_id], [employee_code], [gender], [date_of_birth], [academic_title], [job_title], [phone_number], [address], [staff_code], [avatar_url]) VALUES
-  (1, 3, 1, '004.006.01411', 'NAM', '1983-06-15', N'Thạc sĩ', N'Ban Mạng và Hệ thống thông tin', '0912345678', N'Khoa CNTT, Học viện Nông nghiệp Việt Nam', NULL, ''),
-  (2, 4, 1, '004.006.00101', 'NAM', '1984-09-12', N'Thạc sĩ', N'Ban Mạng và Hệ thống thông tin', '09831122323', N'Khoa CNTT, Học viện Nông nghiệp Việt Nam', NULL, ''),
-  (3, 5, 1, '004.006.00205', 'NAM', '1985-05-20', N'Thạc sĩ', N'Ban Mạng và Hệ thống thông tin', '0983111222', N'Khoa CNTT, Học viện Nông nghiệp Việt Nam', NULL, ''),
-  (4, 6, 1, '004.006.00312', 'NAM', '1980-08-05', N'Tiến sĩ', N'Phó Trưởng khoa, Trưởng BM KHMT', '0915998877', N'Khoa CNTT, Học viện Nông nghiệp Việt Nam', NULL, ''),
-  (5, 7, 1, '004.006.00418', 'NU', '1985-02-14', N'Thạc sĩ', N'Phó Trưởng BM CNPM', '0988223344', N'Khoa CNTT, Học viện Nông nghiệp Việt Nam', NULL, NULL),
-  (6, 8, 1, '004.006.00520', 'NAM', '1986-09-28', N'Thạc sĩ', N'Giảng viên BM CNPM', '0904334455', N'Khoa CNTT, Học viện Nông nghiệp Việt Nam', NULL, NULL),
-  (7, 9, 1, '004.006.00630', 'NU', '1988-12-01', N'Thạc sĩ', N'Giảng viên BM CNPM', '0913445566', N'Khoa CNTT, Học viện Nông nghiệp Việt Nam', NULL, NULL),
-  (8, 10, 18, '001.001.00005', 'NAM', '1973-05-19', N'Giáo sư', N'Phó Giám đốc Học viện', '0912111222', N'Nhà Hành chính, Học viện Nông nghiệp VN', NULL, NULL),
-  (9, 11, 11, '004.011.00010', 'NAM', '1975-10-10', N'Tiến sĩ', N'Trưởng Khoa CNSH', '0982333444', N'Khoa CNSH, Học viện Nông nghiệp Việt Nam', NULL, NULL),
-  (10, 12, 3, '004.003.00015', 'NAM', '1978-04-25', N'Tiến sĩ', N'Trưởng Khoa Thú y', '0973444555', N'Khoa Thú y, Học viện Nông nghiệp VN', NULL, NULL),
-  (11, 13, 2, '004.002.00022', 'NAM', '1972-07-08', N'PGS. TS.', N'Phó Trưởng Khoa Nông học', '0903555666', N'Khoa Nông học, Học viện Nông nghiệp VN', NULL, NULL),
-  (12, 14, 16, '002.002.00035', 'NU', '1982-01-17', N'Thạc sĩ', N'Chuyên viên Ban QLĐT', '0914666777', N'Ban QLĐT, Học viện Nông nghiệp VN', NULL, NULL),
-  (13, 15, 1, '004.006.00742', 'NAM', '1970-11-30', N'PGS. TS.', N'Giảng viên cao cấp BM Mạng', '0985777888', N'Khoa CNTT, Học viện Nông nghiệp Việt Nam', NULL, NULL),
-  (14, 16, 8, '004.008.00055', 'NAM', '1979-06-22', N'Tiến sĩ', N'Giảng viên Khoa TN&MT', '0976888999', N'Khoa TN&MT, Học viện Nông nghiệp VN', NULL, NULL),
-  (19, 2, 1, '004.006.00002', 'NAM', '1995-05-15', N'ThS', N'Giảng viên', '0988112233', N'Trâu Quỳ, Gia Lâm, Hà Nội', NULL, ''),
-  (20, 30, 1, '004.001.01001', 'NAM', '1982-04-12', N'TS.', N'Giảng viên chính', '0912001001', N'Trâu Quỳ, Gia Lâm, Hà Nội', NULL, NULL),
-  (21, 31, 1, '004.001.01002', 'NU', '1987-09-21', N'ThS.', N'Giảng viên', '0912001002', N'Đa Tốn, Gia Lâm, Hà Nội', NULL, NULL),
-  (22, 32, 2, '004.002.01003', 'NAM', '1979-11-05', N'PGS.TS.', N'Trưởng bộ môn', '0912001003', N'Long Biên, Hà Nội', NULL, NULL),
-  (23, 33, 2, '004.002.01004', 'NU', '1985-03-18', N'TS.', N'Giảng viên chính', '0912001004', N'Trâu Quỳ, Gia Lâm, Hà Nội', NULL, NULL),
-  (24, 34, 3, '004.003.01005', 'NAM', '1984-07-25', N'TS.', N'Giảng viên', '0912001005', N'Sài Đồng, Long Biên, Hà Nội', NULL, NULL),
-  (25, 35, 3, '004.003.01006', 'NU', '1990-01-30', N'ThS.', N'Giảng viên', '0912001006', N'Trâu Quỳ, Gia Lâm, Hà Nội', NULL, NULL),
-  (26, 36, 4, '004.004.01007', 'NAM', '1977-06-14', N'PGS.TS.', N'Phó Trưởng khoa', '0912001007', N'Việt Hưng, Long Biên, Hà Nội', NULL, NULL),
-  (27, 37, 4, '004.004.01008', 'NU', '1992-08-09', N'ThS.', N'Giảng viên', '0912001008', N'Cổ Bi, Gia Lâm, Hà Nội', NULL, NULL),
-  (28, 38, 5, '004.005.01009', 'NAM', '1981-12-03', N'TS.', N'Giảng viên chính', '0912001009', N'Trâu Quỳ, Gia Lâm, Hà Nội', NULL, NULL),
-  (29, 39, 5, '004.005.01010', 'NU', '1988-05-16', N'ThS.', N'Giảng viên', '0912001010', N'Thạch Bàn, Long Biên, Hà Nội', NULL, NULL),
-  (30, 40, 6, '004.006.01011', 'NAM', '1976-02-22', N'TS.', N'Trưởng bộ môn', '0912001011', N'Gia Thụy, Long Biên, Hà Nội', NULL, NULL),
-  (31, 41, 6, '004.006.01012', 'NU', '1991-10-11', N'ThS.', N'Giảng viên', '0912001012', N'Trâu Quỳ, Gia Lâm, Hà Nội', NULL, NULL),
-  (32, 42, 7, '004.007.01013', 'NAM', '1980-08-27', N'TS.', N'Giảng viên chính', '0912001013', N'Ngọc Lâm, Long Biên, Hà Nội', NULL, NULL),
-  (33, 43, 7, '004.007.01014', 'NAM', '1989-04-06', N'ThS.', N'Kỹ sư thực hành', '0912001014', N'Dương Xá, Gia Lâm, Hà Nội', NULL, NULL),
-  (34, 44, 8, '004.008.01015', 'NU', '1983-07-19', N'TS.', N'Giảng viên chính', '0912001015', N'Trâu Quỳ, Gia Lâm, Hà Nội', NULL, NULL),
-  (35, 45, 8, '004.008.01016', 'NAM', '1986-11-28', N'ThS.', N'Giảng viên', '0912001016', N'Bồ Đề, Long Biên, Hà Nội', NULL, NULL),
-  (36, 46, 9, '004.009.01017', 'NAM', '1975-09-04', N'PGS.TS.', N'Giảng viên cao cấp', '0912001017', N'Trâu Quỳ, Gia Lâm, Hà Nội', NULL, NULL),
-  (37, 47, 9, '004.009.01018', 'NU', '1984-06-15', N'TS.', N'Giảng viên', '0912001018', N'Yên Viên, Gia Lâm, Hà Nội', NULL, NULL),
-  (38, 48, 10, '004.010.01019', 'NAM', '1982-01-17', N'TS.', N'Giảng viên chính', '0912001019', N'Long Biên, Hà Nội', NULL, NULL),
-  (39, 49, 10, '004.010.01020', 'NU', '1993-03-23', N'ThS.', N'Giảng viên', '0912001020', N'Trâu Quỳ, Gia Lâm, Hà Nội', NULL, NULL),
-  (40, 50, 11, '004.011.01021', 'NAM', '1985-10-08', N'TS.', N'Giảng viên', '0912001021', N'Đặng Xá, Gia Lâm, Hà Nội', NULL, NULL),
-  (41, 51, 11, '004.011.01022', 'NU', '1990-12-19', N'ThS.', N'Nghiên cứu viên', '0912001022', N'Trâu Quỳ, Gia Lâm, Hà Nội', NULL, NULL),
-  (42, 52, 12, '004.012.01023', 'NAM', '1978-05-02', N'TS.', N'Giảng viên chính', '0912001023', N'Phúc Lợi, Long Biên, Hà Nội', NULL, NULL),
-  (43, 53, 12, '004.012.01024', 'NU', '1989-08-14', N'ThS.', N'Giảng viên', '0912001024', N'Trâu Quỳ, Gia Lâm, Hà Nội', NULL, NULL),
-  (44, 54, 13, '004.013.01025', 'NAM', '1981-04-29', N'CN.', N'Cán bộ y tế', '0912001025', N'Trâu Quỳ, Gia Lâm, Hà Nội', NULL, NULL),
-  (45, 55, 13, '004.013.01026', 'NU', '1991-02-11', N'CN.', N'Điều dưỡng', '0912001026', N'Cổ Bi, Gia Lâm, Hà Nội', NULL, NULL),
-  (46, 56, 14, '004.014.01027', 'NAM', '1986-06-20', N'ThS.', N'Chuyên viên chính', '0912001027', N'Trâu Quỳ, Gia Lâm, Hà Nội', NULL, NULL),
-  (47, 57, 14, '004.014.01028', 'NU', '1988-09-13', N'CN.', N'Chuyên viên', '0912001028', N'Thạch Bàn, Long Biên, Hà Nội', NULL, NULL),
-  (48, 58, 15, '004.015.01029', 'NAM', '1983-11-07', N'ThS.', N'Kế toán viên', '0912001029', N'Gia Lâm, Hà Nội', NULL, NULL),
-  (49, 59, 15, '004.015.01030', 'NU', '1994-05-26', N'CN.', N'Chuyên viên', '0912001030', N'Trâu Quỳ, Gia Lâm, Hà Nội', NULL, NULL),
-  (50, 60, 16, '004.016.01031', 'NAM', '1980-03-09', N'ThS.', N'Chuyên viên đào tạo', '0912001031', N'Long Biên, Hà Nội', NULL, NULL),
-  (51, 61, 16, '004.016.01032', 'NU', '1987-07-01', N'ThS.', N'Chuyên viên', '0912001032', N'Trâu Quỳ, Gia Lâm, Hà Nội', NULL, NULL),
-  (52, 62, 17, '004.017.01033', 'NAM', '1979-12-15', N'KS.', N'Kỹ sư quản trị', '0912001033', N'Đa Tốn, Gia Lâm, Hà Nội', NULL, NULL),
-  (53, 63, 18, '004.018.01034', 'NU', '1985-10-24', N'ThS.', N'Chuyên viên VP', '0912001034', N'Trâu Quỳ, Gia Lâm, Hà Nội', NULL, NULL),
-  (54, 64, 1, '004.001.01035', 'NAM', '1991-06-08', N'ThS.', N'Giảng viên', '0912001035', N'Trâu Quỳ, Gia Lâm, Hà Nội', NULL, NULL);
+INSERT INTO dbo.[vc_staffs] ([staff_id], [user_id], [department_id], [employee_code], [gender], [date_of_birth], [academic_title], [job_title], [phone_number], [address], [avatar_url]) VALUES
+  (1, 3, 1, '004.006.01411', 'NAM', '1983-06-15', N'Thạc sĩ', N'Ban Mạng và Hệ thống thông tin', '0912345678', N'Khoa CNTT, Học viện Nông nghiệp Việt Nam', ''),
+  (2, 4, 1, '004.006.00101', 'NAM', '1984-09-12', N'Thạc sĩ', N'Ban Mạng và Hệ thống thông tin', '09831122323', N'Khoa CNTT, Học viện Nông nghiệp Việt Nam', ''),
+  (3, 5, 1, '004.006.00205', 'NAM', '1985-05-20', N'Thạc sĩ', N'Ban Mạng và Hệ thống thông tin', '0983111222', N'Khoa CNTT, Học viện Nông nghiệp Việt Nam', ''),
+  (4, 6, 1, '004.006.00312', 'NAM', '1980-08-05', N'Tiến sĩ', N'Phó Trưởng khoa, Trưởng BM KHMT', '0915998877', N'Khoa CNTT, Học viện Nông nghiệp Việt Nam', ''),
+  (5, 7, 1, '004.006.00418', 'NU', '1985-02-14', N'Thạc sĩ', N'Phó Trưởng BM CNPM', '0988223344', N'Khoa CNTT, Học viện Nông nghiệp Việt Nam', NULL),
+  (6, 8, 1, '004.006.00520', 'NAM', '1986-09-28', N'Thạc sĩ', N'Giảng viên BM CNPM', '0904334455', N'Khoa CNTT, Học viện Nông nghiệp Việt Nam', NULL),
+  (7, 9, 1, '004.006.00630', 'NU', '1988-12-01', N'Thạc sĩ', N'Giảng viên BM CNPM', '0913445566', N'Khoa CNTT, Học viện Nông nghiệp Việt Nam', NULL),
+  (8, 10, 18, '001.001.00005', 'NAM', '1973-05-19', N'Giáo sư', N'Phó Giám đốc Học viện', '0912111222', N'Nhà Hành chính, Học viện Nông nghiệp VN', NULL),
+  (9, 11, 11, '004.011.00010', 'NAM', '1975-10-10', N'Tiến sĩ', N'Trưởng Khoa CNSH', '0982333444', N'Khoa CNSH, Học viện Nông nghiệp Việt Nam', NULL),
+  (10, 12, 3, '004.003.00015', 'NAM', '1978-04-25', N'Tiến sĩ', N'Trưởng Khoa Thú y', '0973444555', N'Khoa Thú y, Học viện Nông nghiệp VN', NULL),
+  (11, 13, 2, '004.002.00022', 'NAM', '1972-07-08', N'PGS. TS.', N'Phó Trưởng Khoa Nông học', '0903555666', N'Khoa Nông học, Học viện Nông nghiệp VN', NULL),
+  (12, 14, 16, '002.002.00035', 'NU', '1982-01-17', N'Thạc sĩ', N'Chuyên viên Ban QLĐT', '0914666777', N'Ban QLĐT, Học viện Nông nghiệp VN', NULL),
+  (13, 15, 1, '004.006.00742', 'NAM', '1970-11-30', N'PGS. TS.', N'Giảng viên cao cấp BM Mạng', '0985777888', N'Khoa CNTT, Học viện Nông nghiệp Việt Nam', NULL),
+  (14, 16, 8, '004.008.00055', 'NAM', '1979-06-22', N'Tiến sĩ', N'Giảng viên Khoa TN&MT', '0976888999', N'Khoa TN&MT, Học viện Nông nghiệp VN', NULL),
+  (19, 2, 1, '004.006.00002', 'NAM', '2004-05-15', N'ThS', N'Giảng viên', '0988112233', N'Trâu Quỳ, Gia Lâm, Hà Nội', ''),
+  (20, 30, 1, '004.001.01001', 'NAM', '1982-04-12', N'TS.', N'Giảng viên chính', '0912001001', N'Trâu Quỳ, Gia Lâm, Hà Nội', NULL),
+  (21, 31, 1, '004.001.01002', 'NU', '1987-09-21', N'ThS.', N'Giảng viên', '0912001002', N'Đa Tốn, Gia Lâm, Hà Nội', NULL),
+  (22, 32, 2, '004.002.01003', 'NAM', '1979-11-05', N'PGS.TS.', N'Trưởng bộ môn', '0912001003', N'Long Biên, Hà Nội', NULL),
+  (23, 33, 2, '004.002.01004', 'NU', '1985-03-18', N'TS.', N'Giảng viên chính', '0912001004', N'Trâu Quỳ, Gia Lâm, Hà Nội', NULL),
+  (24, 34, 3, '004.003.01005', 'NAM', '1984-07-25', N'TS.', N'Giảng viên', '0912001005', N'Sài Đồng, Long Biên, Hà Nội', NULL),
+  (25, 35, 3, '004.003.01006', 'NU', '1990-01-30', N'ThS.', N'Giảng viên', '0912001006', N'Trâu Quỳ, Gia Lâm, Hà Nội', NULL),
+  (26, 36, 4, '004.004.01007', 'NAM', '1977-06-14', N'PGS.TS.', N'Phó Trưởng khoa', '0912001007', N'Việt Hưng, Long Biên, Hà Nội', NULL),
+  (27, 37, 4, '004.004.01008', 'NU', '1992-08-09', N'ThS.', N'Giảng viên', '0912001008', N'Cổ Bi, Gia Lâm, Hà Nội', NULL),
+  (28, 38, 5, '004.005.01009', 'NAM', '1981-12-03', N'TS.', N'Giảng viên chính', '0912001009', N'Trâu Quỳ, Gia Lâm, Hà Nội', NULL),
+  (29, 39, 5, '004.005.01010', 'NU', '1988-05-16', N'ThS.', N'Giảng viên', '0912001010', N'Thạch Bàn, Long Biên, Hà Nội', NULL),
+  (30, 40, 6, '004.006.01011', 'NAM', '1976-02-22', N'TS.', N'Trưởng bộ môn', '0912001011', N'Gia Thụy, Long Biên, Hà Nội', NULL),
+  (31, 41, 6, '004.006.01012', 'NU', '1991-10-11', N'ThS.', N'Giảng viên', '0912001012', N'Trâu Quỳ, Gia Lâm, Hà Nội', NULL),
+  (32, 42, 7, '004.007.01013', 'NAM', '1980-08-27', N'TS.', N'Giảng viên chính', '0912001013', N'Ngọc Lâm, Long Biên, Hà Nội', NULL),
+  (33, 43, 7, '004.007.01014', 'NAM', '1989-04-06', N'ThS.', N'Kỹ sư thực hành', '0912001014', N'Dương Xá, Gia Lâm, Hà Nội', NULL),
+  (34, 44, 8, '004.008.01015', 'NU', '1983-07-19', N'TS.', N'Giảng viên chính', '0912001015', N'Trâu Quỳ, Gia Lâm, Hà Nội', NULL),
+  (35, 45, 8, '004.008.01016', 'NAM', '1986-11-28', N'ThS.', N'Giảng viên', '0912001016', N'Bồ Đề, Long Biên, Hà Nội', NULL),
+  (36, 46, 9, '004.009.01017', 'NAM', '1975-09-04', N'PGS.TS.', N'Giảng viên cao cấp', '0912001017', N'Trâu Quỳ, Gia Lâm, Hà Nội', NULL),
+  (37, 47, 9, '004.009.01018', 'NU', '1984-06-15', N'TS.', N'Giảng viên', '0912001018', N'Yên Viên, Gia Lâm, Hà Nội', NULL),
+  (38, 48, 10, '004.010.01019', 'NAM', '1982-01-17', N'TS.', N'Giảng viên chính', '0912001019', N'Long Biên, Hà Nội', NULL),
+  (39, 49, 10, '004.010.01020', 'NU', '1993-03-23', N'ThS.', N'Giảng viên', '0912001020', N'Trâu Quỳ, Gia Lâm, Hà Nội', NULL),
+  (40, 50, 11, '004.011.01021', 'NAM', '1985-10-08', N'TS.', N'Giảng viên', '0912001021', N'Đặng Xá, Gia Lâm, Hà Nội', NULL),
+  (41, 51, 11, '004.011.01022', 'NU', '1990-12-19', N'ThS.', N'Nghiên cứu viên', '0912001022', N'Trâu Quỳ, Gia Lâm, Hà Nội', NULL),
+  (42, 52, 12, '004.012.01023', 'NAM', '1978-05-02', N'TS.', N'Giảng viên chính', '0912001023', N'Phúc Lợi, Long Biên, Hà Nội', NULL),
+  (43, 53, 12, '004.012.01024', 'NU', '1989-08-14', N'ThS.', N'Giảng viên', '0912001024', N'Trâu Quỳ, Gia Lâm, Hà Nội', NULL),
+  (44, 54, 13, '004.013.01025', 'NAM', '1981-04-29', N'CN.', N'Cán bộ y tế', '0912001025', N'Trâu Quỳ, Gia Lâm, Hà Nội', NULL),
+  (45, 55, 13, '004.013.01026', 'NU', '1991-02-11', N'CN.', N'Điều dưỡng', '0912001026', N'Cổ Bi, Gia Lâm, Hà Nội', NULL),
+  (46, 56, 14, '004.014.01027', 'NAM', '1986-06-20', N'ThS.', N'Chuyên viên chính', '0912001027', N'Trâu Quỳ, Gia Lâm, Hà Nội', NULL),
+  (47, 57, 14, '004.014.01028', 'NU', '1988-09-13', N'CN.', N'Chuyên viên', '0912001028', N'Thạch Bàn, Long Biên, Hà Nội', NULL),
+  (48, 58, 15, '004.015.01029', 'NAM', '1983-11-07', N'ThS.', N'Kế toán viên', '0912001029', N'Gia Lâm, Hà Nội', NULL),
+  (49, 59, 15, '004.015.01030', 'NU', '1994-05-26', N'CN.', N'Chuyên viên', '0912001030', N'Trâu Quỳ, Gia Lâm, Hà Nội', NULL),
+  (50, 60, 16, '004.016.01031', 'NAM', '1980-03-09', N'ThS.', N'Chuyên viên đào tạo', '0912001031', N'Long Biên, Hà Nội', NULL),
+  (51, 61, 16, '004.016.01032', 'NU', '1987-07-01', N'ThS.', N'Chuyên viên', '0912001032', N'Trâu Quỳ, Gia Lâm, Hà Nội', NULL),
+  (52, 62, 17, '004.017.01033', 'NAM', '1979-12-15', N'KS.', N'Kỹ sư quản trị', '0912001033', N'Đa Tốn, Gia Lâm, Hà Nội', NULL),
+  (53, 63, 18, '004.018.01034', 'NU', '1985-10-24', N'ThS.', N'Chuyên viên VP', '0912001034', N'Trâu Quỳ, Gia Lâm, Hà Nội', NULL),
+  (54, 64, 1, '004.001.01035', 'NAM', '1991-06-08', N'ThS.', N'Giảng viên', '0912001035', N'Trâu Quỳ, Gia Lâm, Hà Nội', NULL);
 SET IDENTITY_INSERT dbo.[vc_staffs] OFF;
 GO
 
@@ -826,13 +602,6 @@ INSERT INTO dbo.[vc_doctors] ([doctor_id], [user_id], [doctor_code], [license_nu
   (7, 24, 'BS001', 'CCHN-12345/HN', N'Bệnh viện Thú y VNUA', 1),
   (8, 25, 'BS002', 'CCHN-54321/HN', N'Bệnh viện Thú y VNUA', 1);
 SET IDENTITY_INSERT dbo.[vc_doctors] OFF;
-GO
-
--- Seed data: dbo.vc_campaign_registrations (1 rows)
-SET IDENTITY_INSERT dbo.[vc_campaign_registrations] ON;
-INSERT INTO dbo.[vc_campaign_registrations] ([registration_id], [campaign_id], [staff_id], [scheduled_date], [checkin_status], [checkin_time]) VALUES
-  (1, 1, 1, '2023-11-22', 'CHECKED_IN', '2023-11-22 07:15:00.000000');
-SET IDENTITY_INSERT dbo.[vc_campaign_registrations] OFF;
 GO
 
 -- Seed data: dbo.vc_health_checkup_records (111 rows)
@@ -1872,241 +1641,233 @@ INSERT INTO dbo.[vc_diagnostic_reports] ([report_id], [record_id], [modality_typ
 SET IDENTITY_INSERT dbo.[vc_diagnostic_reports] OFF;
 GO
 
--- Seed data: dbo.vc_health_record_diagnoses (2 rows)
-SET IDENTITY_INSERT dbo.[vc_health_record_diagnoses] ON;
-INSERT INTO dbo.[vc_health_record_diagnoses] ([record_diagnosis_id], [record_id], [disease_id], [is_primary], [diagnosis_note]) VALUES
-  (1, 1, 3, 1, N'Trạng thái sau phẫu thuật cắt thùy phải tuyến giáp'),
-  (2, 1, 9, 0, N'Tăng sinh tổ chức hạt thành sau họng (Viêm họng hạt)');
-SET IDENTITY_INSERT dbo.[vc_health_record_diagnoses] OFF;
-GO
-
 -- Seed data: dbo.vc_lab_test_orders (222 rows)
 SET IDENTITY_INSERT dbo.[vc_lab_test_orders] ON;
-INSERT INTO dbo.[vc_lab_test_orders] ([order_id], [record_id], [service_id], [sample_barcode], [sample_type], [collected_at], [received_at], [status]) VALUES
-  (1, 1, 9, '221123-128002940958', 'MÁU', '2023-11-22 07:20:00.000000', '2023-11-22 13:37:00.000000', 'COMPLETED'),
-  (2, 1, 10, '221123-128002940958', 'NU?C TI?U', '2023-11-22 07:20:00.000000', '2023-11-22 13:37:00.000000', 'COMPLETED'),
-  (5, 69, NULL, '221123-100498', 'MÁU', '2023-11-22 07:30:00.000000', '2023-11-22 08:30:00.000000', 'COMPLETED'),
-  (6, 69, NULL, '221123-100498', 'NU?C TI?U', '2023-11-22 07:35:00.000000', '2023-11-22 08:35:00.000000', 'COMPLETED'),
-  (7, 70, NULL, '121124-100635', 'MÁU', '2024-11-12 07:30:00.000000', '2024-11-12 08:30:00.000000', 'COMPLETED'),
-  (8, 70, NULL, '121124-100635', 'NU?C TI?U', '2024-11-12 07:35:00.000000', '2024-11-12 08:35:00.000000', 'COMPLETED'),
-  (9, 71, NULL, '081125-100772', 'MÁU', '2025-11-08 07:30:00.000000', '2025-11-08 08:30:00.000000', 'COMPLETED'),
-  (10, 71, NULL, '081125-100772', 'NU?C TI?U', '2025-11-08 07:35:00.000000', '2025-11-08 08:35:00.000000', 'COMPLETED'),
-  (11, 72, NULL, '181026-100909', 'MÁU', '2026-10-18 07:30:00.000000', '2026-10-18 08:30:00.000000', 'COMPLETED'),
-  (12, 72, NULL, '181026-100909', 'NU?C TI?U', '2026-10-18 07:35:00.000000', '2026-10-18 08:35:00.000000', 'COMPLETED'),
-  (13, 73, NULL, '111124-100704', 'MÁU', '2024-11-11 07:30:00.000000', '2024-11-11 08:30:00.000000', 'COMPLETED'),
-  (14, 73, NULL, '111124-100704', 'NU?C TI?U', '2024-11-11 07:35:00.000000', '2024-11-11 08:35:00.000000', 'COMPLETED'),
-  (15, 74, NULL, '061125-100841', 'MÁU', '2025-11-06 07:30:00.000000', '2025-11-06 08:30:00.000000', 'COMPLETED'),
-  (16, 74, NULL, '061125-100841', 'NU?C TI?U', '2025-11-06 07:35:00.000000', '2025-11-06 08:35:00.000000', 'COMPLETED'),
-  (17, 75, NULL, '161026-100978', 'MÁU', '2026-10-16 07:30:00.000000', '2026-10-16 08:30:00.000000', 'COMPLETED'),
-  (18, 75, NULL, '161026-100978', 'NU?C TI?U', '2026-10-16 07:35:00.000000', '2026-10-16 08:35:00.000000', 'COMPLETED'),
-  (19, 76, NULL, '231123-101134', 'MÁU', '2023-11-23 07:30:00.000000', '2023-11-23 08:30:00.000000', 'COMPLETED'),
-  (20, 76, NULL, '231123-101134', 'NU?C TI?U', '2023-11-23 07:35:00.000000', '2023-11-23 08:35:00.000000', 'COMPLETED'),
-  (21, 77, NULL, '131124-101271', 'MÁU', '2024-11-13 07:30:00.000000', '2024-11-13 08:30:00.000000', 'COMPLETED'),
-  (22, 77, NULL, '131124-101271', 'NU?C TI?U', '2024-11-13 07:35:00.000000', '2024-11-13 08:35:00.000000', 'COMPLETED'),
-  (23, 78, NULL, '091125-101408', 'MÁU', '2025-11-09 07:30:00.000000', '2025-11-09 08:30:00.000000', 'COMPLETED'),
-  (24, 78, NULL, '091125-101408', 'NU?C TI?U', '2025-11-09 07:35:00.000000', '2025-11-09 08:35:00.000000', 'COMPLETED'),
-  (25, 79, NULL, '191026-101545', 'MÁU', '2026-10-19 07:30:00.000000', '2026-10-19 08:30:00.000000', 'COMPLETED'),
-  (26, 79, NULL, '191026-101545', 'NU?C TI?U', '2026-10-19 07:35:00.000000', '2026-10-19 08:35:00.000000', 'COMPLETED'),
-  (27, 80, NULL, '241123-101701', 'MÁU', '2023-11-24 07:30:00.000000', '2023-11-24 08:30:00.000000', 'COMPLETED'),
-  (28, 80, NULL, '241123-101701', 'NU?C TI?U', '2023-11-24 07:35:00.000000', '2023-11-24 08:35:00.000000', 'COMPLETED'),
-  (29, 81, NULL, '141124-101838', 'MÁU', '2024-11-14 07:30:00.000000', '2024-11-14 08:30:00.000000', 'COMPLETED'),
-  (30, 81, NULL, '141124-101838', 'NU?C TI?U', '2024-11-14 07:35:00.000000', '2024-11-14 08:35:00.000000', 'COMPLETED'),
-  (31, 82, NULL, '101125-101975', 'MÁU', '2025-11-10 07:30:00.000000', '2025-11-10 08:30:00.000000', 'COMPLETED'),
-  (32, 82, NULL, '101125-101975', 'NU?C TI?U', '2025-11-10 07:35:00.000000', '2025-11-10 08:35:00.000000', 'COMPLETED'),
-  (33, 83, NULL, '201026-102112', 'MÁU', '2026-10-20 07:30:00.000000', '2026-10-20 08:30:00.000000', 'COMPLETED'),
-  (34, 83, NULL, '201026-102112', 'NU?C TI?U', '2026-10-20 07:35:00.000000', '2026-10-20 08:35:00.000000', 'COMPLETED'),
-  (35, 84, NULL, '251123-102268', 'MÁU', '2023-11-25 07:30:00.000000', '2023-11-25 08:30:00.000000', 'COMPLETED'),
-  (36, 84, NULL, '251123-102268', 'NU?C TI?U', '2023-11-25 07:35:00.000000', '2023-11-25 08:35:00.000000', 'COMPLETED'),
-  (37, 85, NULL, '151124-102405', 'MÁU', '2024-11-15 07:30:00.000000', '2024-11-15 08:30:00.000000', 'COMPLETED'),
-  (38, 85, NULL, '151124-102405', 'NU?C TI?U', '2024-11-15 07:35:00.000000', '2024-11-15 08:35:00.000000', 'COMPLETED'),
-  (39, 86, NULL, '111125-102542', 'MÁU', '2025-11-11 07:30:00.000000', '2025-11-11 08:30:00.000000', 'COMPLETED'),
-  (40, 86, NULL, '111125-102542', 'NU?C TI?U', '2025-11-11 07:35:00.000000', '2025-11-11 08:35:00.000000', 'COMPLETED'),
-  (41, 87, NULL, '211026-102679', 'MÁU', '2026-10-21 07:30:00.000000', '2026-10-21 08:30:00.000000', 'COMPLETED'),
-  (42, 87, NULL, '211026-102679', 'NU?C TI?U', '2026-10-21 07:35:00.000000', '2026-10-21 08:35:00.000000', 'COMPLETED'),
-  (43, 88, NULL, '251123-102835', 'MÁU', '2023-11-25 07:30:00.000000', '2023-11-25 08:30:00.000000', 'COMPLETED'),
-  (44, 88, NULL, '251123-102835', 'NU?C TI?U', '2023-11-25 07:35:00.000000', '2023-11-25 08:35:00.000000', 'COMPLETED'),
-  (45, 89, NULL, '151124-102972', 'MÁU', '2024-11-15 07:30:00.000000', '2024-11-15 08:30:00.000000', 'COMPLETED'),
-  (46, 89, NULL, '151124-102972', 'NU?C TI?U', '2024-11-15 07:35:00.000000', '2024-11-15 08:35:00.000000', 'COMPLETED'),
-  (47, 90, NULL, '121125-103109', 'MÁU', '2025-11-12 07:30:00.000000', '2025-11-12 08:30:00.000000', 'COMPLETED'),
-  (48, 90, NULL, '121125-103109', 'NU?C TI?U', '2025-11-12 07:35:00.000000', '2025-11-12 08:35:00.000000', 'COMPLETED'),
-  (49, 91, NULL, '211026-103246', 'MÁU', '2026-10-21 07:30:00.000000', '2026-10-21 08:30:00.000000', 'COMPLETED'),
-  (50, 91, NULL, '211026-103246', 'NU?C TI?U', '2026-10-21 07:35:00.000000', '2026-10-21 08:35:00.000000', 'COMPLETED'),
-  (51, 92, NULL, '261123-103402', 'MÁU', '2023-11-26 07:30:00.000000', '2023-11-26 08:30:00.000000', 'COMPLETED'),
-  (52, 92, NULL, '261123-103402', 'NU?C TI?U', '2023-11-26 07:35:00.000000', '2023-11-26 08:35:00.000000', 'COMPLETED'),
-  (53, 93, NULL, '161124-103539', 'MÁU', '2024-11-16 07:30:00.000000', '2024-11-16 08:30:00.000000', 'COMPLETED'),
-  (54, 93, NULL, '161124-103539', 'NU?C TI?U', '2024-11-16 07:35:00.000000', '2024-11-16 08:35:00.000000', 'COMPLETED'),
-  (55, 94, NULL, '131125-103676', 'MÁU', '2025-11-13 07:30:00.000000', '2025-11-13 08:30:00.000000', 'COMPLETED'),
-  (56, 94, NULL, '131125-103676', 'NU?C TI?U', '2025-11-13 07:35:00.000000', '2025-11-13 08:35:00.000000', 'COMPLETED'),
-  (57, 95, NULL, '221026-103813', 'MÁU', '2026-10-22 07:30:00.000000', '2026-10-22 08:30:00.000000', 'COMPLETED'),
-  (58, 95, NULL, '221026-103813', 'NU?C TI?U', '2026-10-22 07:35:00.000000', '2026-10-22 08:35:00.000000', 'COMPLETED'),
-  (59, 96, NULL, '261123-103969', 'MÁU', '2023-11-26 07:30:00.000000', '2023-11-26 08:30:00.000000', 'COMPLETED'),
-  (60, 96, NULL, '261123-103969', 'NU?C TI?U', '2023-11-26 07:35:00.000000', '2023-11-26 08:35:00.000000', 'COMPLETED'),
-  (61, 97, NULL, '161124-104106', 'MÁU', '2024-11-16 07:30:00.000000', '2024-11-16 08:30:00.000000', 'COMPLETED'),
-  (62, 97, NULL, '161124-104106', 'NU?C TI?U', '2024-11-16 07:35:00.000000', '2024-11-16 08:35:00.000000', 'COMPLETED'),
-  (63, 98, NULL, '131125-104243', 'MÁU', '2025-11-13 07:30:00.000000', '2025-11-13 08:30:00.000000', 'COMPLETED'),
-  (64, 98, NULL, '131125-104243', 'NU?C TI?U', '2025-11-13 07:35:00.000000', '2025-11-13 08:35:00.000000', 'COMPLETED'),
-  (65, 99, NULL, '221026-104380', 'MÁU', '2026-10-22 07:30:00.000000', '2026-10-22 08:30:00.000000', 'COMPLETED'),
-  (66, 99, NULL, '221026-104380', 'NU?C TI?U', '2026-10-22 07:35:00.000000', '2026-10-22 08:35:00.000000', 'COMPLETED'),
-  (67, 100, NULL, '271123-104536', 'MÁU', '2023-11-27 07:30:00.000000', '2023-11-27 08:30:00.000000', 'COMPLETED'),
-  (68, 100, NULL, '271123-104536', 'NU?C TI?U', '2023-11-27 07:35:00.000000', '2023-11-27 08:35:00.000000', 'COMPLETED'),
-  (69, 101, NULL, '171124-104673', 'MÁU', '2024-11-17 07:30:00.000000', '2024-11-17 08:30:00.000000', 'COMPLETED'),
-  (70, 101, NULL, '171124-104673', 'NU?C TI?U', '2024-11-17 07:35:00.000000', '2024-11-17 08:35:00.000000', 'COMPLETED'),
-  (71, 102, NULL, '141125-104810', 'MÁU', '2025-11-14 07:30:00.000000', '2025-11-14 08:30:00.000000', 'COMPLETED'),
-  (72, 102, NULL, '141125-104810', 'NU?C TI?U', '2025-11-14 07:35:00.000000', '2025-11-14 08:35:00.000000', 'COMPLETED'),
-  (73, 103, NULL, '231026-104947', 'MÁU', '2026-10-23 07:30:00.000000', '2026-10-23 08:30:00.000000', 'COMPLETED'),
-  (74, 103, NULL, '231026-104947', 'NU?C TI?U', '2026-10-23 07:35:00.000000', '2026-10-23 08:35:00.000000', 'COMPLETED'),
-  (75, 104, NULL, '271123-105103', 'MÁU', '2023-11-27 07:30:00.000000', '2023-11-27 08:30:00.000000', 'COMPLETED'),
-  (76, 104, NULL, '271123-105103', 'NU?C TI?U', '2023-11-27 07:35:00.000000', '2023-11-27 08:35:00.000000', 'COMPLETED'),
-  (77, 105, NULL, '171124-105240', 'MÁU', '2024-11-17 07:30:00.000000', '2024-11-17 08:30:00.000000', 'COMPLETED'),
-  (78, 105, NULL, '171124-105240', 'NU?C TI?U', '2024-11-17 07:35:00.000000', '2024-11-17 08:35:00.000000', 'COMPLETED'),
-  (79, 106, NULL, '141125-105377', 'MÁU', '2025-11-14 07:30:00.000000', '2025-11-14 08:30:00.000000', 'COMPLETED'),
-  (80, 106, NULL, '141125-105377', 'NU?C TI?U', '2025-11-14 07:35:00.000000', '2025-11-14 08:35:00.000000', 'COMPLETED'),
-  (81, 107, NULL, '231026-105514', 'MÁU', '2026-10-23 07:30:00.000000', '2026-10-23 08:30:00.000000', 'COMPLETED'),
-  (82, 107, NULL, '231026-105514', 'NU?C TI?U', '2026-10-23 07:35:00.000000', '2026-10-23 08:35:00.000000', 'COMPLETED'),
-  (83, 108, NULL, '281123-105670', 'MÁU', '2023-11-28 07:30:00.000000', '2023-11-28 08:30:00.000000', 'COMPLETED'),
-  (84, 108, NULL, '281123-105670', 'NU?C TI?U', '2023-11-28 07:35:00.000000', '2023-11-28 08:35:00.000000', 'COMPLETED'),
-  (85, 109, NULL, '181124-105807', 'MÁU', '2024-11-18 07:30:00.000000', '2024-11-18 08:30:00.000000', 'COMPLETED'),
-  (86, 109, NULL, '181124-105807', 'NU?C TI?U', '2024-11-18 07:35:00.000000', '2024-11-18 08:35:00.000000', 'COMPLETED'),
-  (87, 110, NULL, '151125-105944', 'MÁU', '2025-11-15 07:30:00.000000', '2025-11-15 08:30:00.000000', 'COMPLETED'),
-  (88, 110, NULL, '151125-105944', 'NU?C TI?U', '2025-11-15 07:35:00.000000', '2025-11-15 08:35:00.000000', 'COMPLETED'),
-  (89, 111, NULL, '241026-106081', 'MÁU', '2026-10-24 07:30:00.000000', '2026-10-24 08:30:00.000000', 'COMPLETED'),
-  (90, 111, NULL, '241026-106081', 'NU?C TI?U', '2026-10-24 07:35:00.000000', '2026-10-24 08:35:00.000000', 'COMPLETED'),
-  (91, 112, NULL, '181124-106408', 'MÁU', '2024-11-18 07:30:00.000000', '2024-11-18 08:30:00.000000', 'COMPLETED'),
-  (92, 112, NULL, '181124-106408', 'NU?C TI?U', '2024-11-18 07:35:00.000000', '2024-11-18 08:35:00.000000', 'COMPLETED'),
-  (93, 113, NULL, '151125-106545', 'MÁU', '2025-11-15 07:30:00.000000', '2025-11-15 08:30:00.000000', 'COMPLETED'),
-  (94, 113, NULL, '151125-106545', 'NU?C TI?U', '2025-11-15 07:35:00.000000', '2025-11-15 08:35:00.000000', 'COMPLETED'),
-  (95, 114, NULL, '241026-106682', 'MÁU', '2026-10-24 07:30:00.000000', '2026-10-24 08:30:00.000000', 'COMPLETED'),
-  (96, 114, NULL, '241026-106682', 'NU?C TI?U', '2026-10-24 07:35:00.000000', '2026-10-24 08:35:00.000000', 'COMPLETED'),
-  (97, 115, NULL, '191124-106857', 'MÁU', '2024-11-19 07:30:00.000000', '2024-11-19 08:30:00.000000', 'COMPLETED'),
-  (98, 115, NULL, '191124-106857', 'NU?C TI?U', '2024-11-19 07:35:00.000000', '2024-11-19 08:35:00.000000', 'COMPLETED'),
-  (99, 116, NULL, '161125-106994', 'MÁU', '2025-11-16 07:30:00.000000', '2025-11-16 08:30:00.000000', 'COMPLETED'),
-  (100, 116, NULL, '161125-106994', 'NU?C TI?U', '2025-11-16 07:35:00.000000', '2025-11-16 08:35:00.000000', 'COMPLETED'),
-  (101, 117, NULL, '251026-107131', 'MÁU', '2026-10-25 07:30:00.000000', '2026-10-25 08:30:00.000000', 'COMPLETED'),
-  (102, 117, NULL, '251026-107131', 'NU?C TI?U', '2026-10-25 07:35:00.000000', '2026-10-25 08:35:00.000000', 'COMPLETED');
-INSERT INTO dbo.[vc_lab_test_orders] ([order_id], [record_id], [service_id], [sample_barcode], [sample_type], [collected_at], [received_at], [status]) VALUES
-  (103, 118, NULL, '191124-107344', 'MÁU', '2024-11-19 07:30:00.000000', '2024-11-19 08:30:00.000000', 'COMPLETED'),
-  (104, 118, NULL, '191124-107344', 'NU?C TI?U', '2024-11-19 07:35:00.000000', '2024-11-19 08:35:00.000000', 'COMPLETED'),
-  (105, 119, NULL, '161125-107481', 'MÁU', '2025-11-16 07:30:00.000000', '2025-11-16 08:30:00.000000', 'COMPLETED'),
-  (106, 119, NULL, '161125-107481', 'NU?C TI?U', '2025-11-16 07:35:00.000000', '2025-11-16 08:35:00.000000', 'COMPLETED'),
-  (107, 120, NULL, '251026-107618', 'MÁU', '2026-10-25 07:30:00.000000', '2026-10-25 08:30:00.000000', 'COMPLETED'),
-  (108, 120, NULL, '251026-107618', 'NU?C TI?U', '2026-10-25 07:35:00.000000', '2026-10-25 08:35:00.000000', 'COMPLETED'),
-  (109, 121, NULL, '171125-107470', 'MÁU', '2025-11-17 07:30:00.000000', '2025-11-17 08:30:00.000000', 'COMPLETED'),
-  (110, 121, NULL, '171125-107470', 'NU?C TI?U', '2025-11-17 07:35:00.000000', '2025-11-17 08:35:00.000000', 'COMPLETED'),
-  (111, 122, NULL, '261026-107607', 'MÁU', '2026-10-26 07:30:00.000000', '2026-10-26 08:30:00.000000', 'COMPLETED'),
-  (112, 122, NULL, '261026-107607', 'NU?C TI?U', '2026-10-26 07:35:00.000000', '2026-10-26 08:35:00.000000', 'COMPLETED'),
-  (113, 123, NULL, '171125-107763', 'MÁU', '2025-11-17 07:30:00.000000', '2025-11-17 08:30:00.000000', 'COMPLETED'),
-  (114, 123, NULL, '171125-107763', 'NU?C TI?U', '2025-11-17 07:35:00.000000', '2025-11-17 08:35:00.000000', 'COMPLETED'),
-  (115, 124, NULL, '261026-107900', 'MÁU', '2026-10-26 07:30:00.000000', '2026-10-26 08:30:00.000000', 'COMPLETED'),
-  (116, 124, NULL, '261026-107900', 'NU?C TI?U', '2026-10-26 07:35:00.000000', '2026-10-26 08:35:00.000000', 'COMPLETED'),
-  (117, 125, NULL, '181125-108056', 'MÁU', '2025-11-18 07:30:00.000000', '2025-11-18 08:30:00.000000', 'COMPLETED'),
-  (118, 125, NULL, '181125-108056', 'NU?C TI?U', '2025-11-18 07:35:00.000000', '2025-11-18 08:35:00.000000', 'COMPLETED'),
-  (119, 126, NULL, '261026-108193', 'MÁU', '2026-10-26 07:30:00.000000', '2026-10-26 08:30:00.000000', 'COMPLETED'),
-  (120, 126, NULL, '261026-108193', 'NU?C TI?U', '2026-10-26 07:35:00.000000', '2026-10-26 08:35:00.000000', 'COMPLETED'),
-  (121, 127, NULL, '181125-108349', 'MÁU', '2025-11-18 07:30:00.000000', '2025-11-18 08:30:00.000000', 'COMPLETED'),
-  (122, 127, NULL, '181125-108349', 'NU?C TI?U', '2025-11-18 07:35:00.000000', '2025-11-18 08:35:00.000000', 'COMPLETED'),
-  (123, 128, NULL, '271026-108486', 'MÁU', '2026-10-27 07:30:00.000000', '2026-10-27 08:30:00.000000', 'COMPLETED'),
-  (124, 128, NULL, '271026-108486', 'NU?C TI?U', '2026-10-27 07:35:00.000000', '2026-10-27 08:35:00.000000', 'COMPLETED'),
-  (125, 129, NULL, '191125-108756', 'MÁU', '2025-11-19 07:30:00.000000', '2025-11-19 08:30:00.000000', 'COMPLETED'),
-  (126, 129, NULL, '191125-108756', 'NU?C TI?U', '2025-11-19 07:35:00.000000', '2025-11-19 08:35:00.000000', 'COMPLETED'),
-  (127, 130, NULL, '271026-108893', 'MÁU', '2026-10-27 07:30:00.000000', '2026-10-27 08:30:00.000000', 'COMPLETED'),
-  (128, 130, NULL, '271026-108893', 'NU?C TI?U', '2026-10-27 07:35:00.000000', '2026-10-27 08:35:00.000000', 'COMPLETED'),
-  (129, 131, NULL, '191125-109068', 'MÁU', '2025-11-19 07:30:00.000000', '2025-11-19 08:30:00.000000', 'COMPLETED'),
-  (130, 131, NULL, '191125-109068', 'NU?C TI?U', '2025-11-19 07:35:00.000000', '2025-11-19 08:35:00.000000', 'COMPLETED'),
-  (131, 132, NULL, '271026-109205', 'MÁU', '2026-10-27 07:30:00.000000', '2026-10-27 08:30:00.000000', 'COMPLETED'),
-  (132, 132, NULL, '271026-109205', 'NU?C TI?U', '2026-10-27 07:35:00.000000', '2026-10-27 08:35:00.000000', 'COMPLETED'),
-  (133, 133, NULL, '201125-109361', 'MÁU', '2025-11-20 07:30:00.000000', '2025-11-20 08:30:00.000000', 'COMPLETED'),
-  (134, 133, NULL, '201125-109361', 'NU?C TI?U', '2025-11-20 07:35:00.000000', '2025-11-20 08:35:00.000000', 'COMPLETED'),
-  (135, 134, NULL, '271026-109498', 'MÁU', '2026-10-27 07:30:00.000000', '2026-10-27 08:30:00.000000', 'COMPLETED'),
-  (136, 134, NULL, '271026-109498', 'NU?C TI?U', '2026-10-27 07:35:00.000000', '2026-10-27 08:35:00.000000', 'COMPLETED'),
-  (137, 135, NULL, '201125-109654', 'MÁU', '2025-11-20 07:30:00.000000', '2025-11-20 08:30:00.000000', 'COMPLETED'),
-  (138, 135, NULL, '201125-109654', 'NU?C TI?U', '2025-11-20 07:35:00.000000', '2025-11-20 08:35:00.000000', 'COMPLETED'),
-  (139, 136, NULL, '281026-109791', 'MÁU', '2026-10-28 07:30:00.000000', '2026-10-28 08:30:00.000000', 'COMPLETED'),
-  (140, 136, NULL, '281026-109791', 'NU?C TI?U', '2026-10-28 07:35:00.000000', '2026-10-28 08:35:00.000000', 'COMPLETED'),
-  (141, 137, NULL, '201125-109966', 'MÁU', '2025-11-20 07:30:00.000000', '2025-11-20 08:30:00.000000', 'COMPLETED'),
-  (142, 137, NULL, '201125-109966', 'NU?C TI?U', '2025-11-20 07:35:00.000000', '2025-11-20 08:35:00.000000', 'COMPLETED'),
-  (143, 138, NULL, '281026-110103', 'MÁU', '2026-10-28 07:30:00.000000', '2026-10-28 08:30:00.000000', 'COMPLETED'),
-  (144, 138, NULL, '281026-110103', 'NU?C TI?U', '2026-10-28 07:35:00.000000', '2026-10-28 08:35:00.000000', 'COMPLETED'),
-  (145, 139, NULL, '211125-110259', 'MÁU', '2025-11-21 07:30:00.000000', '2025-11-21 08:30:00.000000', 'COMPLETED'),
-  (146, 139, NULL, '211125-110259', 'NU?C TI?U', '2025-11-21 07:35:00.000000', '2025-11-21 08:35:00.000000', 'COMPLETED'),
-  (147, 140, NULL, '281026-110396', 'MÁU', '2026-10-28 07:30:00.000000', '2026-10-28 08:30:00.000000', 'COMPLETED'),
-  (148, 140, NULL, '281026-110396', 'NU?C TI?U', '2026-10-28 07:35:00.000000', '2026-10-28 08:35:00.000000', 'COMPLETED'),
-  (149, 141, NULL, '211125-110552', 'MÁU', '2025-11-21 07:30:00.000000', '2025-11-21 08:30:00.000000', 'COMPLETED'),
-  (150, 141, NULL, '211125-110552', 'NU?C TI?U', '2025-11-21 07:35:00.000000', '2025-11-21 08:35:00.000000', 'COMPLETED'),
-  (151, 142, NULL, '281026-110689', 'MÁU', '2026-10-28 07:30:00.000000', '2026-10-28 08:30:00.000000', 'COMPLETED'),
-  (152, 142, NULL, '281026-110689', 'NU?C TI?U', '2026-10-28 07:35:00.000000', '2026-10-28 08:35:00.000000', 'COMPLETED'),
-  (153, 143, NULL, '211125-110845', 'MÁU', '2025-11-21 07:30:00.000000', '2025-11-21 08:30:00.000000', 'COMPLETED'),
-  (154, 143, NULL, '211125-110845', 'NU?C TI?U', '2025-11-21 07:35:00.000000', '2025-11-21 08:35:00.000000', 'COMPLETED'),
-  (155, 144, NULL, '291026-110982', 'MÁU', '2026-10-29 07:30:00.000000', '2026-10-29 08:30:00.000000', 'COMPLETED'),
-  (156, 144, NULL, '291026-110982', 'NU?C TI?U', '2026-10-29 07:35:00.000000', '2026-10-29 08:35:00.000000', 'COMPLETED'),
-  (157, 145, NULL, '221125-111138', 'MÁU', '2025-11-22 07:30:00.000000', '2025-11-22 08:30:00.000000', 'COMPLETED'),
-  (158, 145, NULL, '221125-111138', 'NU?C TI?U', '2025-11-22 07:35:00.000000', '2025-11-22 08:35:00.000000', 'COMPLETED'),
-  (159, 146, NULL, '291026-111275', 'MÁU', '2026-10-29 07:30:00.000000', '2026-10-29 08:30:00.000000', 'COMPLETED'),
-  (160, 146, NULL, '291026-111275', 'NU?C TI?U', '2026-10-29 07:35:00.000000', '2026-10-29 08:35:00.000000', 'COMPLETED'),
-  (161, 147, NULL, '221125-111431', 'MÁU', '2025-11-22 07:30:00.000000', '2025-11-22 08:30:00.000000', 'COMPLETED'),
-  (162, 147, NULL, '221125-111431', 'NU?C TI?U', '2025-11-22 07:35:00.000000', '2025-11-22 08:35:00.000000', 'COMPLETED'),
-  (163, 148, NULL, '291026-111568', 'MÁU', '2026-10-29 07:30:00.000000', '2026-10-29 08:30:00.000000', 'COMPLETED'),
-  (164, 148, NULL, '291026-111568', 'NU?C TI?U', '2026-10-29 07:35:00.000000', '2026-10-29 08:35:00.000000', 'COMPLETED'),
-  (165, 149, NULL, '221125-111724', 'MÁU', '2025-11-22 07:30:00.000000', '2025-11-22 08:30:00.000000', 'COMPLETED'),
-  (166, 149, NULL, '221125-111724', 'NU?C TI?U', '2025-11-22 07:35:00.000000', '2025-11-22 08:35:00.000000', 'COMPLETED'),
-  (167, 150, NULL, '291026-111861', 'MÁU', '2026-10-29 07:30:00.000000', '2026-10-29 08:30:00.000000', 'COMPLETED'),
-  (168, 150, NULL, '291026-111861', 'NU?C TI?U', '2026-10-29 07:35:00.000000', '2026-10-29 08:35:00.000000', 'COMPLETED'),
-  (169, 151, NULL, '231125-112017', 'MÁU', '2025-11-23 07:30:00.000000', '2025-11-23 08:30:00.000000', 'COMPLETED'),
-  (170, 151, NULL, '231125-112017', 'NU?C TI?U', '2025-11-23 07:35:00.000000', '2025-11-23 08:35:00.000000', 'COMPLETED'),
-  (171, 152, NULL, '301026-112154', 'MÁU', '2026-10-30 07:30:00.000000', '2026-10-30 08:30:00.000000', 'COMPLETED'),
-  (172, 152, NULL, '301026-112154', 'NU?C TI?U', '2026-10-30 07:35:00.000000', '2026-10-30 08:35:00.000000', 'COMPLETED'),
-  (173, 153, NULL, '231125-112310', 'MÁU', '2025-11-23 07:30:00.000000', '2025-11-23 08:30:00.000000', 'COMPLETED'),
-  (174, 153, NULL, '231125-112310', 'NU?C TI?U', '2025-11-23 07:35:00.000000', '2025-11-23 08:35:00.000000', 'COMPLETED'),
-  (175, 154, NULL, '301026-112447', 'MÁU', '2026-10-30 07:30:00.000000', '2026-10-30 08:30:00.000000', 'COMPLETED'),
-  (176, 154, NULL, '301026-112447', 'NU?C TI?U', '2026-10-30 07:35:00.000000', '2026-10-30 08:35:00.000000', 'COMPLETED'),
-  (177, 155, NULL, '231125-112603', 'MÁU', '2025-11-23 07:30:00.000000', '2025-11-23 08:30:00.000000', 'COMPLETED'),
-  (178, 155, NULL, '231125-112603', 'NU?C TI?U', '2025-11-23 07:35:00.000000', '2025-11-23 08:35:00.000000', 'COMPLETED'),
-  (179, 156, NULL, '301026-112740', 'MÁU', '2026-10-30 07:30:00.000000', '2026-10-30 08:30:00.000000', 'COMPLETED'),
-  (180, 156, NULL, '301026-112740', 'NU?C TI?U', '2026-10-30 07:35:00.000000', '2026-10-30 08:35:00.000000', 'COMPLETED'),
-  (181, 157, NULL, '241125-112896', 'MÁU', '2025-11-24 07:30:00.000000', '2025-11-24 08:30:00.000000', 'COMPLETED'),
-  (182, 157, NULL, '241125-112896', 'NU?C TI?U', '2025-11-24 07:35:00.000000', '2025-11-24 08:35:00.000000', 'COMPLETED'),
-  (183, 158, NULL, '301026-113033', 'MÁU', '2026-10-30 07:30:00.000000', '2026-10-30 08:30:00.000000', 'COMPLETED'),
-  (184, 158, NULL, '301026-113033', 'NU?C TI?U', '2026-10-30 07:35:00.000000', '2026-10-30 08:35:00.000000', 'COMPLETED'),
-  (185, 159, NULL, '241125-113189', 'MÁU', '2025-11-24 07:30:00.000000', '2025-11-24 08:30:00.000000', 'COMPLETED'),
-  (186, 159, NULL, '241125-113189', 'NU?C TI?U', '2025-11-24 07:35:00.000000', '2025-11-24 08:35:00.000000', 'COMPLETED'),
-  (187, 160, NULL, '311026-113326', 'MÁU', '2026-10-31 07:30:00.000000', '2026-10-31 08:30:00.000000', 'COMPLETED'),
-  (188, 160, NULL, '311026-113326', 'NU?C TI?U', '2026-10-31 07:35:00.000000', '2026-10-31 08:35:00.000000', 'COMPLETED'),
-  (189, 161, NULL, '241125-113482', 'MÁU', '2025-11-24 07:30:00.000000', '2025-11-24 08:30:00.000000', 'COMPLETED'),
-  (190, 161, NULL, '241125-113482', 'NU?C TI?U', '2025-11-24 07:35:00.000000', '2025-11-24 08:35:00.000000', 'COMPLETED'),
-  (191, 162, NULL, '311026-113619', 'MÁU', '2026-10-31 07:30:00.000000', '2026-10-31 08:30:00.000000', 'COMPLETED'),
-  (192, 162, NULL, '311026-113619', 'NU?C TI?U', '2026-10-31 07:35:00.000000', '2026-10-31 08:35:00.000000', 'COMPLETED'),
-  (193, 163, NULL, '251125-113775', 'MÁU', '2025-11-25 07:30:00.000000', '2025-11-25 08:30:00.000000', 'COMPLETED'),
-  (194, 163, NULL, '251125-113775', 'NU?C TI?U', '2025-11-25 07:35:00.000000', '2025-11-25 08:35:00.000000', 'COMPLETED'),
-  (195, 164, NULL, '311026-113912', 'MÁU', '2026-10-31 07:30:00.000000', '2026-10-31 08:30:00.000000', 'COMPLETED'),
-  (196, 164, NULL, '311026-113912', 'NU?C TI?U', '2026-10-31 07:35:00.000000', '2026-10-31 08:35:00.000000', 'COMPLETED'),
-  (197, 165, NULL, '201026-114068', 'MÁU', '2026-10-20 07:30:00.000000', '2026-10-20 08:30:00.000000', 'COMPLETED'),
-  (198, 165, NULL, '201026-114068', 'NU?C TI?U', '2026-10-20 07:35:00.000000', '2026-10-20 08:35:00.000000', 'COMPLETED'),
-  (199, 166, NULL, '211026-114224', 'MÁU', '2026-10-21 07:30:00.000000', '2026-10-21 08:30:00.000000', 'COMPLETED'),
-  (200, 166, NULL, '211026-114224', 'NU?C TI?U', '2026-10-21 07:35:00.000000', '2026-10-21 08:35:00.000000', 'COMPLETED'),
-  (201, 167, NULL, '221026-114380', 'MÁU', '2026-10-22 07:30:00.000000', '2026-10-22 08:30:00.000000', 'COMPLETED'),
-  (202, 167, NULL, '221026-114380', 'NU?C TI?U', '2026-10-22 07:35:00.000000', '2026-10-22 08:35:00.000000', 'COMPLETED');
-INSERT INTO dbo.[vc_lab_test_orders] ([order_id], [record_id], [service_id], [sample_barcode], [sample_type], [collected_at], [received_at], [status]) VALUES
-  (203, 168, NULL, '231026-114536', 'MÁU', '2026-10-23 07:30:00.000000', '2026-10-23 08:30:00.000000', 'COMPLETED'),
-  (204, 168, NULL, '231026-114536', 'NU?C TI?U', '2026-10-23 07:35:00.000000', '2026-10-23 08:35:00.000000', 'COMPLETED'),
-  (205, 169, NULL, '241026-114692', 'MÁU', '2026-10-24 07:30:00.000000', '2026-10-24 08:30:00.000000', 'COMPLETED'),
-  (206, 169, NULL, '241026-114692', 'NU?C TI?U', '2026-10-24 07:35:00.000000', '2026-10-24 08:35:00.000000', 'COMPLETED'),
-  (207, 170, NULL, '251026-114848', 'MÁU', '2026-10-25 07:30:00.000000', '2026-10-25 08:30:00.000000', 'COMPLETED'),
-  (208, 170, NULL, '251026-114848', 'NU?C TI?U', '2026-10-25 07:35:00.000000', '2026-10-25 08:35:00.000000', 'COMPLETED'),
-  (209, 171, NULL, '261026-115004', 'MÁU', '2026-10-26 07:30:00.000000', '2026-10-26 08:30:00.000000', 'COMPLETED'),
-  (210, 171, NULL, '261026-115004', 'NU?C TI?U', '2026-10-26 07:35:00.000000', '2026-10-26 08:35:00.000000', 'COMPLETED'),
-  (211, 172, NULL, '271026-115160', 'MÁU', '2026-10-27 07:30:00.000000', '2026-10-27 08:30:00.000000', 'COMPLETED'),
-  (212, 172, NULL, '271026-115160', 'NU?C TI?U', '2026-10-27 07:35:00.000000', '2026-10-27 08:35:00.000000', 'COMPLETED'),
-  (213, 173, NULL, '281026-115316', 'MÁU', '2026-10-28 07:30:00.000000', '2026-10-28 08:30:00.000000', 'COMPLETED'),
-  (214, 173, NULL, '281026-115316', 'NU?C TI?U', '2026-10-28 07:35:00.000000', '2026-10-28 08:35:00.000000', 'COMPLETED'),
-  (215, 174, NULL, '291026-115472', 'MÁU', '2026-10-29 07:30:00.000000', '2026-10-29 08:30:00.000000', 'COMPLETED'),
-  (216, 174, NULL, '291026-115472', 'NU?C TI?U', '2026-10-29 07:35:00.000000', '2026-10-29 08:35:00.000000', 'COMPLETED'),
-  (217, 175, NULL, '301026-115628', 'MÁU', '2026-10-30 07:30:00.000000', '2026-10-30 08:30:00.000000', 'COMPLETED'),
-  (218, 175, NULL, '301026-115628', 'NU?C TI?U', '2026-10-30 07:35:00.000000', '2026-10-30 08:35:00.000000', 'COMPLETED'),
-  (219, 176, NULL, '301026-115784', 'MÁU', '2026-10-30 07:30:00.000000', '2026-10-30 08:30:00.000000', 'COMPLETED'),
-  (220, 176, NULL, '301026-115784', 'NU?C TI?U', '2026-10-30 07:35:00.000000', '2026-10-30 08:35:00.000000', 'COMPLETED'),
-  (221, 177, NULL, '311026-115940', 'MÁU', '2026-10-31 07:30:00.000000', '2026-10-31 08:30:00.000000', 'COMPLETED'),
-  (222, 177, NULL, '311026-115940', 'NU?C TI?U', '2026-10-31 07:35:00.000000', '2026-10-31 08:35:00.000000', 'COMPLETED'),
-  (223, 178, NULL, '311026-116096', 'MÁU', '2026-10-31 07:30:00.000000', '2026-10-31 08:30:00.000000', 'COMPLETED'),
-  (224, 178, NULL, '311026-116096', 'NU?C TI?U', '2026-10-31 07:35:00.000000', '2026-10-31 08:35:00.000000', 'COMPLETED');
+INSERT INTO dbo.[vc_lab_test_orders] ([order_id], [record_id], [sample_barcode], [sample_type], [collected_at], [received_at], [status]) VALUES
+  (1, 1, '221123-128002940958', N'MÁU', '2023-11-22 07:20:00.000000', '2023-11-22 13:37:00.000000', 'COMPLETED'),
+  (2, 1, '221123-128002940958', N'NU?C TI?U', '2023-11-22 07:20:00.000000', '2023-11-22 13:37:00.000000', 'COMPLETED'),
+  (5, 69, '221123-100498', N'MÁU', '2023-11-22 07:30:00.000000', '2023-11-22 08:30:00.000000', 'COMPLETED'),
+  (6, 69, '221123-100498', N'NU?C TI?U', '2023-11-22 07:35:00.000000', '2023-11-22 08:35:00.000000', 'COMPLETED'),
+  (7, 70, '121124-100635', N'MÁU', '2024-11-12 07:30:00.000000', '2024-11-12 08:30:00.000000', 'COMPLETED'),
+  (8, 70, '121124-100635', N'NU?C TI?U', '2024-11-12 07:35:00.000000', '2024-11-12 08:35:00.000000', 'COMPLETED'),
+  (9, 71, '081125-100772', N'MÁU', '2025-11-08 07:30:00.000000', '2025-11-08 08:30:00.000000', 'COMPLETED'),
+  (10, 71, '081125-100772', N'NU?C TI?U', '2025-11-08 07:35:00.000000', '2025-11-08 08:35:00.000000', 'COMPLETED'),
+  (11, 72, '181026-100909', N'MÁU', '2026-10-18 07:30:00.000000', '2026-10-18 08:30:00.000000', 'COMPLETED'),
+  (12, 72, '181026-100909', N'NU?C TI?U', '2026-10-18 07:35:00.000000', '2026-10-18 08:35:00.000000', 'COMPLETED'),
+  (13, 73, '111124-100704', N'MÁU', '2024-11-11 07:30:00.000000', '2024-11-11 08:30:00.000000', 'COMPLETED'),
+  (14, 73, '111124-100704', N'NU?C TI?U', '2024-11-11 07:35:00.000000', '2024-11-11 08:35:00.000000', 'COMPLETED'),
+  (15, 74, '061125-100841', N'MÁU', '2025-11-06 07:30:00.000000', '2025-11-06 08:30:00.000000', 'COMPLETED'),
+  (16, 74, '061125-100841', N'NU?C TI?U', '2025-11-06 07:35:00.000000', '2025-11-06 08:35:00.000000', 'COMPLETED'),
+  (17, 75, '161026-100978', N'MÁU', '2026-10-16 07:30:00.000000', '2026-10-16 08:30:00.000000', 'COMPLETED'),
+  (18, 75, '161026-100978', N'NU?C TI?U', '2026-10-16 07:35:00.000000', '2026-10-16 08:35:00.000000', 'COMPLETED'),
+  (19, 76, '231123-101134', N'MÁU', '2023-11-23 07:30:00.000000', '2023-11-23 08:30:00.000000', 'COMPLETED'),
+  (20, 76, '231123-101134', N'NU?C TI?U', '2023-11-23 07:35:00.000000', '2023-11-23 08:35:00.000000', 'COMPLETED'),
+  (21, 77, '131124-101271', N'MÁU', '2024-11-13 07:30:00.000000', '2024-11-13 08:30:00.000000', 'COMPLETED'),
+  (22, 77, '131124-101271', N'NU?C TI?U', '2024-11-13 07:35:00.000000', '2024-11-13 08:35:00.000000', 'COMPLETED'),
+  (23, 78, '091125-101408', N'MÁU', '2025-11-09 07:30:00.000000', '2025-11-09 08:30:00.000000', 'COMPLETED'),
+  (24, 78, '091125-101408', N'NU?C TI?U', '2025-11-09 07:35:00.000000', '2025-11-09 08:35:00.000000', 'COMPLETED'),
+  (25, 79, '191026-101545', N'MÁU', '2026-10-19 07:30:00.000000', '2026-10-19 08:30:00.000000', 'COMPLETED'),
+  (26, 79, '191026-101545', N'NU?C TI?U', '2026-10-19 07:35:00.000000', '2026-10-19 08:35:00.000000', 'COMPLETED'),
+  (27, 80, '241123-101701', N'MÁU', '2023-11-24 07:30:00.000000', '2023-11-24 08:30:00.000000', 'COMPLETED'),
+  (28, 80, '241123-101701', N'NU?C TI?U', '2023-11-24 07:35:00.000000', '2023-11-24 08:35:00.000000', 'COMPLETED'),
+  (29, 81, '141124-101838', N'MÁU', '2024-11-14 07:30:00.000000', '2024-11-14 08:30:00.000000', 'COMPLETED'),
+  (30, 81, '141124-101838', N'NU?C TI?U', '2024-11-14 07:35:00.000000', '2024-11-14 08:35:00.000000', 'COMPLETED'),
+  (31, 82, '101125-101975', N'MÁU', '2025-11-10 07:30:00.000000', '2025-11-10 08:30:00.000000', 'COMPLETED'),
+  (32, 82, '101125-101975', N'NU?C TI?U', '2025-11-10 07:35:00.000000', '2025-11-10 08:35:00.000000', 'COMPLETED'),
+  (33, 83, '201026-102112', N'MÁU', '2026-10-20 07:30:00.000000', '2026-10-20 08:30:00.000000', 'COMPLETED'),
+  (34, 83, '201026-102112', N'NU?C TI?U', '2026-10-20 07:35:00.000000', '2026-10-20 08:35:00.000000', 'COMPLETED'),
+  (35, 84, '251123-102268', N'MÁU', '2023-11-25 07:30:00.000000', '2023-11-25 08:30:00.000000', 'COMPLETED'),
+  (36, 84, '251123-102268', N'NU?C TI?U', '2023-11-25 07:35:00.000000', '2023-11-25 08:35:00.000000', 'COMPLETED'),
+  (37, 85, '151124-102405', N'MÁU', '2024-11-15 07:30:00.000000', '2024-11-15 08:30:00.000000', 'COMPLETED'),
+  (38, 85, '151124-102405', N'NU?C TI?U', '2024-11-15 07:35:00.000000', '2024-11-15 08:35:00.000000', 'COMPLETED'),
+  (39, 86, '111125-102542', N'MÁU', '2025-11-11 07:30:00.000000', '2025-11-11 08:30:00.000000', 'COMPLETED'),
+  (40, 86, '111125-102542', N'NU?C TI?U', '2025-11-11 07:35:00.000000', '2025-11-11 08:35:00.000000', 'COMPLETED'),
+  (41, 87, '211026-102679', N'MÁU', '2026-10-21 07:30:00.000000', '2026-10-21 08:30:00.000000', 'COMPLETED'),
+  (42, 87, '211026-102679', N'NU?C TI?U', '2026-10-21 07:35:00.000000', '2026-10-21 08:35:00.000000', 'COMPLETED'),
+  (43, 88, '251123-102835', N'MÁU', '2023-11-25 07:30:00.000000', '2023-11-25 08:30:00.000000', 'COMPLETED'),
+  (44, 88, '251123-102835', N'NU?C TI?U', '2023-11-25 07:35:00.000000', '2023-11-25 08:35:00.000000', 'COMPLETED'),
+  (45, 89, '151124-102972', N'MÁU', '2024-11-15 07:30:00.000000', '2024-11-15 08:30:00.000000', 'COMPLETED'),
+  (46, 89, '151124-102972', N'NU?C TI?U', '2024-11-15 07:35:00.000000', '2024-11-15 08:35:00.000000', 'COMPLETED'),
+  (47, 90, '121125-103109', N'MÁU', '2025-11-12 07:30:00.000000', '2025-11-12 08:30:00.000000', 'COMPLETED'),
+  (48, 90, '121125-103109', N'NU?C TI?U', '2025-11-12 07:35:00.000000', '2025-11-12 08:35:00.000000', 'COMPLETED'),
+  (49, 91, '211026-103246', N'MÁU', '2026-10-21 07:30:00.000000', '2026-10-21 08:30:00.000000', 'COMPLETED'),
+  (50, 91, '211026-103246', N'NU?C TI?U', '2026-10-21 07:35:00.000000', '2026-10-21 08:35:00.000000', 'COMPLETED'),
+  (51, 92, '261123-103402', N'MÁU', '2023-11-26 07:30:00.000000', '2023-11-26 08:30:00.000000', 'COMPLETED'),
+  (52, 92, '261123-103402', N'NU?C TI?U', '2023-11-26 07:35:00.000000', '2023-11-26 08:35:00.000000', 'COMPLETED'),
+  (53, 93, '161124-103539', N'MÁU', '2024-11-16 07:30:00.000000', '2024-11-16 08:30:00.000000', 'COMPLETED'),
+  (54, 93, '161124-103539', N'NU?C TI?U', '2024-11-16 07:35:00.000000', '2024-11-16 08:35:00.000000', 'COMPLETED'),
+  (55, 94, '131125-103676', N'MÁU', '2025-11-13 07:30:00.000000', '2025-11-13 08:30:00.000000', 'COMPLETED'),
+  (56, 94, '131125-103676', N'NU?C TI?U', '2025-11-13 07:35:00.000000', '2025-11-13 08:35:00.000000', 'COMPLETED'),
+  (57, 95, '221026-103813', N'MÁU', '2026-10-22 07:30:00.000000', '2026-10-22 08:30:00.000000', 'COMPLETED'),
+  (58, 95, '221026-103813', N'NU?C TI?U', '2026-10-22 07:35:00.000000', '2026-10-22 08:35:00.000000', 'COMPLETED'),
+  (59, 96, '261123-103969', N'MÁU', '2023-11-26 07:30:00.000000', '2023-11-26 08:30:00.000000', 'COMPLETED'),
+  (60, 96, '261123-103969', N'NU?C TI?U', '2023-11-26 07:35:00.000000', '2023-11-26 08:35:00.000000', 'COMPLETED'),
+  (61, 97, '161124-104106', N'MÁU', '2024-11-16 07:30:00.000000', '2024-11-16 08:30:00.000000', 'COMPLETED'),
+  (62, 97, '161124-104106', N'NU?C TI?U', '2024-11-16 07:35:00.000000', '2024-11-16 08:35:00.000000', 'COMPLETED'),
+  (63, 98, '131125-104243', N'MÁU', '2025-11-13 07:30:00.000000', '2025-11-13 08:30:00.000000', 'COMPLETED'),
+  (64, 98, '131125-104243', N'NU?C TI?U', '2025-11-13 07:35:00.000000', '2025-11-13 08:35:00.000000', 'COMPLETED'),
+  (65, 99, '221026-104380', N'MÁU', '2026-10-22 07:30:00.000000', '2026-10-22 08:30:00.000000', 'COMPLETED'),
+  (66, 99, '221026-104380', N'NU?C TI?U', '2026-10-22 07:35:00.000000', '2026-10-22 08:35:00.000000', 'COMPLETED'),
+  (67, 100, '271123-104536', N'MÁU', '2023-11-27 07:30:00.000000', '2023-11-27 08:30:00.000000', 'COMPLETED'),
+  (68, 100, '271123-104536', N'NU?C TI?U', '2023-11-27 07:35:00.000000', '2023-11-27 08:35:00.000000', 'COMPLETED'),
+  (69, 101, '171124-104673', N'MÁU', '2024-11-17 07:30:00.000000', '2024-11-17 08:30:00.000000', 'COMPLETED'),
+  (70, 101, '171124-104673', N'NU?C TI?U', '2024-11-17 07:35:00.000000', '2024-11-17 08:35:00.000000', 'COMPLETED'),
+  (71, 102, '141125-104810', N'MÁU', '2025-11-14 07:30:00.000000', '2025-11-14 08:30:00.000000', 'COMPLETED'),
+  (72, 102, '141125-104810', N'NU?C TI?U', '2025-11-14 07:35:00.000000', '2025-11-14 08:35:00.000000', 'COMPLETED'),
+  (73, 103, '231026-104947', N'MÁU', '2026-10-23 07:30:00.000000', '2026-10-23 08:30:00.000000', 'COMPLETED'),
+  (74, 103, '231026-104947', N'NU?C TI?U', '2026-10-23 07:35:00.000000', '2026-10-23 08:35:00.000000', 'COMPLETED'),
+  (75, 104, '271123-105103', N'MÁU', '2023-11-27 07:30:00.000000', '2023-11-27 08:30:00.000000', 'COMPLETED'),
+  (76, 104, '271123-105103', N'NU?C TI?U', '2023-11-27 07:35:00.000000', '2023-11-27 08:35:00.000000', 'COMPLETED'),
+  (77, 105, '171124-105240', N'MÁU', '2024-11-17 07:30:00.000000', '2024-11-17 08:30:00.000000', 'COMPLETED'),
+  (78, 105, '171124-105240', N'NU?C TI?U', '2024-11-17 07:35:00.000000', '2024-11-17 08:35:00.000000', 'COMPLETED'),
+  (79, 106, '141125-105377', N'MÁU', '2025-11-14 07:30:00.000000', '2025-11-14 08:30:00.000000', 'COMPLETED'),
+  (80, 106, '141125-105377', N'NU?C TI?U', '2025-11-14 07:35:00.000000', '2025-11-14 08:35:00.000000', 'COMPLETED'),
+  (81, 107, '231026-105514', N'MÁU', '2026-10-23 07:30:00.000000', '2026-10-23 08:30:00.000000', 'COMPLETED'),
+  (82, 107, '231026-105514', N'NU?C TI?U', '2026-10-23 07:35:00.000000', '2026-10-23 08:35:00.000000', 'COMPLETED'),
+  (83, 108, '281123-105670', N'MÁU', '2023-11-28 07:30:00.000000', '2023-11-28 08:30:00.000000', 'COMPLETED'),
+  (84, 108, '281123-105670', N'NU?C TI?U', '2023-11-28 07:35:00.000000', '2023-11-28 08:35:00.000000', 'COMPLETED'),
+  (85, 109, '181124-105807', N'MÁU', '2024-11-18 07:30:00.000000', '2024-11-18 08:30:00.000000', 'COMPLETED'),
+  (86, 109, '181124-105807', N'NU?C TI?U', '2024-11-18 07:35:00.000000', '2024-11-18 08:35:00.000000', 'COMPLETED'),
+  (87, 110, '151125-105944', N'MÁU', '2025-11-15 07:30:00.000000', '2025-11-15 08:30:00.000000', 'COMPLETED'),
+  (88, 110, '151125-105944', N'NU?C TI?U', '2025-11-15 07:35:00.000000', '2025-11-15 08:35:00.000000', 'COMPLETED'),
+  (89, 111, '241026-106081', N'MÁU', '2026-10-24 07:30:00.000000', '2026-10-24 08:30:00.000000', 'COMPLETED'),
+  (90, 111, '241026-106081', N'NU?C TI?U', '2026-10-24 07:35:00.000000', '2026-10-24 08:35:00.000000', 'COMPLETED'),
+  (91, 112, '181124-106408', N'MÁU', '2024-11-18 07:30:00.000000', '2024-11-18 08:30:00.000000', 'COMPLETED'),
+  (92, 112, '181124-106408', N'NU?C TI?U', '2024-11-18 07:35:00.000000', '2024-11-18 08:35:00.000000', 'COMPLETED'),
+  (93, 113, '151125-106545', N'MÁU', '2025-11-15 07:30:00.000000', '2025-11-15 08:30:00.000000', 'COMPLETED'),
+  (94, 113, '151125-106545', N'NU?C TI?U', '2025-11-15 07:35:00.000000', '2025-11-15 08:35:00.000000', 'COMPLETED'),
+  (95, 114, '241026-106682', N'MÁU', '2026-10-24 07:30:00.000000', '2026-10-24 08:30:00.000000', 'COMPLETED'),
+  (96, 114, '241026-106682', N'NU?C TI?U', '2026-10-24 07:35:00.000000', '2026-10-24 08:35:00.000000', 'COMPLETED'),
+  (97, 115, '191124-106857', N'MÁU', '2024-11-19 07:30:00.000000', '2024-11-19 08:30:00.000000', 'COMPLETED'),
+  (98, 115, '191124-106857', N'NU?C TI?U', '2024-11-19 07:35:00.000000', '2024-11-19 08:35:00.000000', 'COMPLETED'),
+  (99, 116, '161125-106994', N'MÁU', '2025-11-16 07:30:00.000000', '2025-11-16 08:30:00.000000', 'COMPLETED'),
+  (100, 116, '161125-106994', N'NU?C TI?U', '2025-11-16 07:35:00.000000', '2025-11-16 08:35:00.000000', 'COMPLETED'),
+  (101, 117, '251026-107131', N'MÁU', '2026-10-25 07:30:00.000000', '2026-10-25 08:30:00.000000', 'COMPLETED'),
+  (102, 117, '251026-107131', N'NU?C TI?U', '2026-10-25 07:35:00.000000', '2026-10-25 08:35:00.000000', 'COMPLETED');
+INSERT INTO dbo.[vc_lab_test_orders] ([order_id], [record_id], [sample_barcode], [sample_type], [collected_at], [received_at], [status]) VALUES
+  (103, 118, '191124-107344', N'MÁU', '2024-11-19 07:30:00.000000', '2024-11-19 08:30:00.000000', 'COMPLETED'),
+  (104, 118, '191124-107344', N'NU?C TI?U', '2024-11-19 07:35:00.000000', '2024-11-19 08:35:00.000000', 'COMPLETED'),
+  (105, 119, '161125-107481', N'MÁU', '2025-11-16 07:30:00.000000', '2025-11-16 08:30:00.000000', 'COMPLETED'),
+  (106, 119, '161125-107481', N'NU?C TI?U', '2025-11-16 07:35:00.000000', '2025-11-16 08:35:00.000000', 'COMPLETED'),
+  (107, 120, '251026-107618', N'MÁU', '2026-10-25 07:30:00.000000', '2026-10-25 08:30:00.000000', 'COMPLETED'),
+  (108, 120, '251026-107618', N'NU?C TI?U', '2026-10-25 07:35:00.000000', '2026-10-25 08:35:00.000000', 'COMPLETED'),
+  (109, 121, '171125-107470', N'MÁU', '2025-11-17 07:30:00.000000', '2025-11-17 08:30:00.000000', 'COMPLETED'),
+  (110, 121, '171125-107470', N'NU?C TI?U', '2025-11-17 07:35:00.000000', '2025-11-17 08:35:00.000000', 'COMPLETED'),
+  (111, 122, '261026-107607', N'MÁU', '2026-10-26 07:30:00.000000', '2026-10-26 08:30:00.000000', 'COMPLETED'),
+  (112, 122, '261026-107607', N'NU?C TI?U', '2026-10-26 07:35:00.000000', '2026-10-26 08:35:00.000000', 'COMPLETED'),
+  (113, 123, '171125-107763', N'MÁU', '2025-11-17 07:30:00.000000', '2025-11-17 08:30:00.000000', 'COMPLETED'),
+  (114, 123, '171125-107763', N'NU?C TI?U', '2025-11-17 07:35:00.000000', '2025-11-17 08:35:00.000000', 'COMPLETED'),
+  (115, 124, '261026-107900', N'MÁU', '2026-10-26 07:30:00.000000', '2026-10-26 08:30:00.000000', 'COMPLETED'),
+  (116, 124, '261026-107900', N'NU?C TI?U', '2026-10-26 07:35:00.000000', '2026-10-26 08:35:00.000000', 'COMPLETED'),
+  (117, 125, '181125-108056', N'MÁU', '2025-11-18 07:30:00.000000', '2025-11-18 08:30:00.000000', 'COMPLETED'),
+  (118, 125, '181125-108056', N'NU?C TI?U', '2025-11-18 07:35:00.000000', '2025-11-18 08:35:00.000000', 'COMPLETED'),
+  (119, 126, '261026-108193', N'MÁU', '2026-10-26 07:30:00.000000', '2026-10-26 08:30:00.000000', 'COMPLETED'),
+  (120, 126, '261026-108193', N'NU?C TI?U', '2026-10-26 07:35:00.000000', '2026-10-26 08:35:00.000000', 'COMPLETED'),
+  (121, 127, '181125-108349', N'MÁU', '2025-11-18 07:30:00.000000', '2025-11-18 08:30:00.000000', 'COMPLETED'),
+  (122, 127, '181125-108349', N'NU?C TI?U', '2025-11-18 07:35:00.000000', '2025-11-18 08:35:00.000000', 'COMPLETED'),
+  (123, 128, '271026-108486', N'MÁU', '2026-10-27 07:30:00.000000', '2026-10-27 08:30:00.000000', 'COMPLETED'),
+  (124, 128, '271026-108486', N'NU?C TI?U', '2026-10-27 07:35:00.000000', '2026-10-27 08:35:00.000000', 'COMPLETED'),
+  (125, 129, '191125-108756', N'MÁU', '2025-11-19 07:30:00.000000', '2025-11-19 08:30:00.000000', 'COMPLETED'),
+  (126, 129, '191125-108756', N'NU?C TI?U', '2025-11-19 07:35:00.000000', '2025-11-19 08:35:00.000000', 'COMPLETED'),
+  (127, 130, '271026-108893', N'MÁU', '2026-10-27 07:30:00.000000', '2026-10-27 08:30:00.000000', 'COMPLETED'),
+  (128, 130, '271026-108893', N'NU?C TI?U', '2026-10-27 07:35:00.000000', '2026-10-27 08:35:00.000000', 'COMPLETED'),
+  (129, 131, '191125-109068', N'MÁU', '2025-11-19 07:30:00.000000', '2025-11-19 08:30:00.000000', 'COMPLETED'),
+  (130, 131, '191125-109068', N'NU?C TI?U', '2025-11-19 07:35:00.000000', '2025-11-19 08:35:00.000000', 'COMPLETED'),
+  (131, 132, '271026-109205', N'MÁU', '2026-10-27 07:30:00.000000', '2026-10-27 08:30:00.000000', 'COMPLETED'),
+  (132, 132, '271026-109205', N'NU?C TI?U', '2026-10-27 07:35:00.000000', '2026-10-27 08:35:00.000000', 'COMPLETED'),
+  (133, 133, '201125-109361', N'MÁU', '2025-11-20 07:30:00.000000', '2025-11-20 08:30:00.000000', 'COMPLETED'),
+  (134, 133, '201125-109361', N'NU?C TI?U', '2025-11-20 07:35:00.000000', '2025-11-20 08:35:00.000000', 'COMPLETED'),
+  (135, 134, '271026-109498', N'MÁU', '2026-10-27 07:30:00.000000', '2026-10-27 08:30:00.000000', 'COMPLETED'),
+  (136, 134, '271026-109498', N'NU?C TI?U', '2026-10-27 07:35:00.000000', '2026-10-27 08:35:00.000000', 'COMPLETED'),
+  (137, 135, '201125-109654', N'MÁU', '2025-11-20 07:30:00.000000', '2025-11-20 08:30:00.000000', 'COMPLETED'),
+  (138, 135, '201125-109654', N'NU?C TI?U', '2025-11-20 07:35:00.000000', '2025-11-20 08:35:00.000000', 'COMPLETED'),
+  (139, 136, '281026-109791', N'MÁU', '2026-10-28 07:30:00.000000', '2026-10-28 08:30:00.000000', 'COMPLETED'),
+  (140, 136, '281026-109791', N'NU?C TI?U', '2026-10-28 07:35:00.000000', '2026-10-28 08:35:00.000000', 'COMPLETED'),
+  (141, 137, '201125-109966', N'MÁU', '2025-11-20 07:30:00.000000', '2025-11-20 08:30:00.000000', 'COMPLETED'),
+  (142, 137, '201125-109966', N'NU?C TI?U', '2025-11-20 07:35:00.000000', '2025-11-20 08:35:00.000000', 'COMPLETED'),
+  (143, 138, '281026-110103', N'MÁU', '2026-10-28 07:30:00.000000', '2026-10-28 08:30:00.000000', 'COMPLETED'),
+  (144, 138, '281026-110103', N'NU?C TI?U', '2026-10-28 07:35:00.000000', '2026-10-28 08:35:00.000000', 'COMPLETED'),
+  (145, 139, '211125-110259', N'MÁU', '2025-11-21 07:30:00.000000', '2025-11-21 08:30:00.000000', 'COMPLETED'),
+  (146, 139, '211125-110259', N'NU?C TI?U', '2025-11-21 07:35:00.000000', '2025-11-21 08:35:00.000000', 'COMPLETED'),
+  (147, 140, '281026-110396', N'MÁU', '2026-10-28 07:30:00.000000', '2026-10-28 08:30:00.000000', 'COMPLETED'),
+  (148, 140, '281026-110396', N'NU?C TI?U', '2026-10-28 07:35:00.000000', '2026-10-28 08:35:00.000000', 'COMPLETED'),
+  (149, 141, '211125-110552', N'MÁU', '2025-11-21 07:30:00.000000', '2025-11-21 08:30:00.000000', 'COMPLETED'),
+  (150, 141, '211125-110552', N'NU?C TI?U', '2025-11-21 07:35:00.000000', '2025-11-21 08:35:00.000000', 'COMPLETED'),
+  (151, 142, '281026-110689', N'MÁU', '2026-10-28 07:30:00.000000', '2026-10-28 08:30:00.000000', 'COMPLETED'),
+  (152, 142, '281026-110689', N'NU?C TI?U', '2026-10-28 07:35:00.000000', '2026-10-28 08:35:00.000000', 'COMPLETED'),
+  (153, 143, '211125-110845', N'MÁU', '2025-11-21 07:30:00.000000', '2025-11-21 08:30:00.000000', 'COMPLETED'),
+  (154, 143, '211125-110845', N'NU?C TI?U', '2025-11-21 07:35:00.000000', '2025-11-21 08:35:00.000000', 'COMPLETED'),
+  (155, 144, '291026-110982', N'MÁU', '2026-10-29 07:30:00.000000', '2026-10-29 08:30:00.000000', 'COMPLETED'),
+  (156, 144, '291026-110982', N'NU?C TI?U', '2026-10-29 07:35:00.000000', '2026-10-29 08:35:00.000000', 'COMPLETED'),
+  (157, 145, '221125-111138', N'MÁU', '2025-11-22 07:30:00.000000', '2025-11-22 08:30:00.000000', 'COMPLETED'),
+  (158, 145, '221125-111138', N'NU?C TI?U', '2025-11-22 07:35:00.000000', '2025-11-22 08:35:00.000000', 'COMPLETED'),
+  (159, 146, '291026-111275', N'MÁU', '2026-10-29 07:30:00.000000', '2026-10-29 08:30:00.000000', 'COMPLETED'),
+  (160, 146, '291026-111275', N'NU?C TI?U', '2026-10-29 07:35:00.000000', '2026-10-29 08:35:00.000000', 'COMPLETED'),
+  (161, 147, '221125-111431', N'MÁU', '2025-11-22 07:30:00.000000', '2025-11-22 08:30:00.000000', 'COMPLETED'),
+  (162, 147, '221125-111431', N'NU?C TI?U', '2025-11-22 07:35:00.000000', '2025-11-22 08:35:00.000000', 'COMPLETED'),
+  (163, 148, '291026-111568', N'MÁU', '2026-10-29 07:30:00.000000', '2026-10-29 08:30:00.000000', 'COMPLETED'),
+  (164, 148, '291026-111568', N'NU?C TI?U', '2026-10-29 07:35:00.000000', '2026-10-29 08:35:00.000000', 'COMPLETED'),
+  (165, 149, '221125-111724', N'MÁU', '2025-11-22 07:30:00.000000', '2025-11-22 08:30:00.000000', 'COMPLETED'),
+  (166, 149, '221125-111724', N'NU?C TI?U', '2025-11-22 07:35:00.000000', '2025-11-22 08:35:00.000000', 'COMPLETED'),
+  (167, 150, '291026-111861', N'MÁU', '2026-10-29 07:30:00.000000', '2026-10-29 08:30:00.000000', 'COMPLETED'),
+  (168, 150, '291026-111861', N'NU?C TI?U', '2026-10-29 07:35:00.000000', '2026-10-29 08:35:00.000000', 'COMPLETED'),
+  (169, 151, '231125-112017', N'MÁU', '2025-11-23 07:30:00.000000', '2025-11-23 08:30:00.000000', 'COMPLETED'),
+  (170, 151, '231125-112017', N'NU?C TI?U', '2025-11-23 07:35:00.000000', '2025-11-23 08:35:00.000000', 'COMPLETED'),
+  (171, 152, '301026-112154', N'MÁU', '2026-10-30 07:30:00.000000', '2026-10-30 08:30:00.000000', 'COMPLETED'),
+  (172, 152, '301026-112154', N'NU?C TI?U', '2026-10-30 07:35:00.000000', '2026-10-30 08:35:00.000000', 'COMPLETED'),
+  (173, 153, '231125-112310', N'MÁU', '2025-11-23 07:30:00.000000', '2025-11-23 08:30:00.000000', 'COMPLETED'),
+  (174, 153, '231125-112310', N'NU?C TI?U', '2025-11-23 07:35:00.000000', '2025-11-23 08:35:00.000000', 'COMPLETED'),
+  (175, 154, '301026-112447', N'MÁU', '2026-10-30 07:30:00.000000', '2026-10-30 08:30:00.000000', 'COMPLETED'),
+  (176, 154, '301026-112447', N'NU?C TI?U', '2026-10-30 07:35:00.000000', '2026-10-30 08:35:00.000000', 'COMPLETED'),
+  (177, 155, '231125-112603', N'MÁU', '2025-11-23 07:30:00.000000', '2025-11-23 08:30:00.000000', 'COMPLETED'),
+  (178, 155, '231125-112603', N'NU?C TI?U', '2025-11-23 07:35:00.000000', '2025-11-23 08:35:00.000000', 'COMPLETED'),
+  (179, 156, '301026-112740', N'MÁU', '2026-10-30 07:30:00.000000', '2026-10-30 08:30:00.000000', 'COMPLETED'),
+  (180, 156, '301026-112740', N'NU?C TI?U', '2026-10-30 07:35:00.000000', '2026-10-30 08:35:00.000000', 'COMPLETED'),
+  (181, 157, '241125-112896', N'MÁU', '2025-11-24 07:30:00.000000', '2025-11-24 08:30:00.000000', 'COMPLETED'),
+  (182, 157, '241125-112896', N'NU?C TI?U', '2025-11-24 07:35:00.000000', '2025-11-24 08:35:00.000000', 'COMPLETED'),
+  (183, 158, '301026-113033', N'MÁU', '2026-10-30 07:30:00.000000', '2026-10-30 08:30:00.000000', 'COMPLETED'),
+  (184, 158, '301026-113033', N'NU?C TI?U', '2026-10-30 07:35:00.000000', '2026-10-30 08:35:00.000000', 'COMPLETED'),
+  (185, 159, '241125-113189', N'MÁU', '2025-11-24 07:30:00.000000', '2025-11-24 08:30:00.000000', 'COMPLETED'),
+  (186, 159, '241125-113189', N'NU?C TI?U', '2025-11-24 07:35:00.000000', '2025-11-24 08:35:00.000000', 'COMPLETED'),
+  (187, 160, '311026-113326', N'MÁU', '2026-10-31 07:30:00.000000', '2026-10-31 08:30:00.000000', 'COMPLETED'),
+  (188, 160, '311026-113326', N'NU?C TI?U', '2026-10-31 07:35:00.000000', '2026-10-31 08:35:00.000000', 'COMPLETED'),
+  (189, 161, '241125-113482', N'MÁU', '2025-11-24 07:30:00.000000', '2025-11-24 08:30:00.000000', 'COMPLETED'),
+  (190, 161, '241125-113482', N'NU?C TI?U', '2025-11-24 07:35:00.000000', '2025-11-24 08:35:00.000000', 'COMPLETED'),
+  (191, 162, '311026-113619', N'MÁU', '2026-10-31 07:30:00.000000', '2026-10-31 08:30:00.000000', 'COMPLETED'),
+  (192, 162, '311026-113619', N'NU?C TI?U', '2026-10-31 07:35:00.000000', '2026-10-31 08:35:00.000000', 'COMPLETED'),
+  (193, 163, '251125-113775', N'MÁU', '2025-11-25 07:30:00.000000', '2025-11-25 08:30:00.000000', 'COMPLETED'),
+  (194, 163, '251125-113775', N'NU?C TI?U', '2025-11-25 07:35:00.000000', '2025-11-25 08:35:00.000000', 'COMPLETED'),
+  (195, 164, '311026-113912', N'MÁU', '2026-10-31 07:30:00.000000', '2026-10-31 08:30:00.000000', 'COMPLETED'),
+  (196, 164, '311026-113912', N'NU?C TI?U', '2026-10-31 07:35:00.000000', '2026-10-31 08:35:00.000000', 'COMPLETED'),
+  (197, 165, '201026-114068', N'MÁU', '2026-10-20 07:30:00.000000', '2026-10-20 08:30:00.000000', 'COMPLETED'),
+  (198, 165, '201026-114068', N'NU?C TI?U', '2026-10-20 07:35:00.000000', '2026-10-20 08:35:00.000000', 'COMPLETED'),
+  (199, 166, '211026-114224', N'MÁU', '2026-10-21 07:30:00.000000', '2026-10-21 08:30:00.000000', 'COMPLETED'),
+  (200, 166, '211026-114224', N'NU?C TI?U', '2026-10-21 07:35:00.000000', '2026-10-21 08:35:00.000000', 'COMPLETED'),
+  (201, 167, '221026-114380', N'MÁU', '2026-10-22 07:30:00.000000', '2026-10-22 08:30:00.000000', 'COMPLETED'),
+  (202, 167, '221026-114380', N'NU?C TI?U', '2026-10-22 07:35:00.000000', '2026-10-22 08:35:00.000000', 'COMPLETED');
+INSERT INTO dbo.[vc_lab_test_orders] ([order_id], [record_id], [sample_barcode], [sample_type], [collected_at], [received_at], [status]) VALUES
+  (203, 168, '231026-114536', N'MÁU', '2026-10-23 07:30:00.000000', '2026-10-23 08:30:00.000000', 'COMPLETED'),
+  (204, 168, '231026-114536', N'NU?C TI?U', '2026-10-23 07:35:00.000000', '2026-10-23 08:35:00.000000', 'COMPLETED'),
+  (205, 169, '241026-114692', N'MÁU', '2026-10-24 07:30:00.000000', '2026-10-24 08:30:00.000000', 'COMPLETED'),
+  (206, 169, '241026-114692', N'NU?C TI?U', '2026-10-24 07:35:00.000000', '2026-10-24 08:35:00.000000', 'COMPLETED'),
+  (207, 170, '251026-114848', N'MÁU', '2026-10-25 07:30:00.000000', '2026-10-25 08:30:00.000000', 'COMPLETED'),
+  (208, 170, '251026-114848', N'NU?C TI?U', '2026-10-25 07:35:00.000000', '2026-10-25 08:35:00.000000', 'COMPLETED'),
+  (209, 171, '261026-115004', N'MÁU', '2026-10-26 07:30:00.000000', '2026-10-26 08:30:00.000000', 'COMPLETED'),
+  (210, 171, '261026-115004', N'NU?C TI?U', '2026-10-26 07:35:00.000000', '2026-10-26 08:35:00.000000', 'COMPLETED'),
+  (211, 172, '271026-115160', N'MÁU', '2026-10-27 07:30:00.000000', '2026-10-27 08:30:00.000000', 'COMPLETED'),
+  (212, 172, '271026-115160', N'NU?C TI?U', '2026-10-27 07:35:00.000000', '2026-10-27 08:35:00.000000', 'COMPLETED'),
+  (213, 173, '281026-115316', N'MÁU', '2026-10-28 07:30:00.000000', '2026-10-28 08:30:00.000000', 'COMPLETED'),
+  (214, 173, '281026-115316', N'NU?C TI?U', '2026-10-28 07:35:00.000000', '2026-10-28 08:35:00.000000', 'COMPLETED'),
+  (215, 174, '291026-115472', N'MÁU', '2026-10-29 07:30:00.000000', '2026-10-29 08:30:00.000000', 'COMPLETED'),
+  (216, 174, '291026-115472', N'NU?C TI?U', '2026-10-29 07:35:00.000000', '2026-10-29 08:35:00.000000', 'COMPLETED'),
+  (217, 175, '301026-115628', N'MÁU', '2026-10-30 07:30:00.000000', '2026-10-30 08:30:00.000000', 'COMPLETED'),
+  (218, 175, '301026-115628', N'NU?C TI?U', '2026-10-30 07:35:00.000000', '2026-10-30 08:35:00.000000', 'COMPLETED'),
+  (219, 176, '301026-115784', N'MÁU', '2026-10-30 07:30:00.000000', '2026-10-30 08:30:00.000000', 'COMPLETED'),
+  (220, 176, '301026-115784', N'NU?C TI?U', '2026-10-30 07:35:00.000000', '2026-10-30 08:35:00.000000', 'COMPLETED'),
+  (221, 177, '311026-115940', N'MÁU', '2026-10-31 07:30:00.000000', '2026-10-31 08:30:00.000000', 'COMPLETED'),
+  (222, 177, '311026-115940', N'NU?C TI?U', '2026-10-31 07:35:00.000000', '2026-10-31 08:35:00.000000', 'COMPLETED'),
+  (223, 178, '311026-116096', N'MÁU', '2026-10-31 07:30:00.000000', '2026-10-31 08:30:00.000000', 'COMPLETED'),
+  (224, 178, '311026-116096', N'NU?C TI?U', '2026-10-31 07:35:00.000000', '2026-10-31 08:35:00.000000', 'COMPLETED');
 SET IDENTITY_INSERT dbo.[vc_lab_test_orders] OFF;
 GO
 
@@ -5925,21 +5686,6 @@ INSERT INTO dbo.[vc_lab_test_results] ([result_id], [order_id], [indicator_id], 
   (3773, 224, 33, N'Âm tính', NULL, 'NORMAL', NULL, '2026-10-31 13:00:00.000000'),
   (3774, 224, 34, N'Âm tính', NULL, 'NORMAL', NULL, '2026-10-31 13:00:00.000000');
 SET IDENTITY_INSERT dbo.[vc_lab_test_results] OFF;
-GO
-
--- Seed data: dbo.vc_prescriptions (1 rows)
-SET IDENTITY_INSERT dbo.[vc_prescriptions] ON;
-INSERT INTO dbo.[vc_prescriptions] ([prescription_id], [record_id], [prescribing_doctor_id], [doctor_advice], [follow_up_date]) VALUES
-  (1, 1, 6, N'Uống thuốc đúng giờ vào buổi sáng trước ăn 30 phút. Tái khám và siêu âm tuyến giáp định kỳ sau 6 tháng.', '2024-05-22');
-SET IDENTITY_INSERT dbo.[vc_prescriptions] OFF;
-GO
-
--- Seed data: dbo.vc_prescription_details (2 rows)
-SET IDENTITY_INSERT dbo.[vc_prescription_details] ON;
-INSERT INTO dbo.[vc_prescription_details] ([detail_id], [prescription_id], [medication_id], [quantity], [dosage_instruction], [duration_days]) VALUES
-  (1, 1, 1, 30, N'Uống 1 viên/ngày vào buổi sáng trước khi ăn sáng 30 phút', 30),
-  (2, 1, 8, 60, N'Uống ngày 2 lần, mỗi lần 1 viên sau các bữa ăn chính', 30);
-SET IDENTITY_INSERT dbo.[vc_prescription_details] OFF;
 GO
 
 -- Seed data: dbo.vc_email_logs (1 rows)

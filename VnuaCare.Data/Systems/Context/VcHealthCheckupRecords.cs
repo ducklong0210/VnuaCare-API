@@ -27,11 +27,10 @@ public class VcHealthCheckupRecords
     [Column("sid_code", TypeName = "varchar(50)")]
     public string SidCode { get; set; } // Mã vạch hồ sơ / Mã tiếp nhận SID của 
     
-    [Column("examination_date", TypeName = "date")]
-    
+    [Column("examination_date", TypeName = "datetime2(0)")]
     public DateTime ExaminationDate { get; set; } // ngày kiểm tra
     
-    [Column("actual_checkup_date", TypeName = "date")]
+    [Column("actual_checkup_date", TypeName = "datetime2(0)")]
     public DateTime ActualCheckupDate { get; set; } // Ngày cán bộ thực tế đến khám
     
     [Column("medical_history_personal", TypeName = "nvarchar(max)")]

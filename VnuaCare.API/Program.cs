@@ -90,9 +90,9 @@ builder.Services.AddDbContext<VnuaCareReadDataContext>(options =>
 builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(UserLoginCommand).Assembly));
 
 // Đăng ký các dịch vụ cốt lõi (PasswordHasher, JwtService, EmailService, PdfService)
-builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("EmailSettings"));
-builder.Services.AddScoped<IEmailService, EmailService>();
-builder.Services.AddScoped<IPdfService, QuestPdfService>();
+builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("EmailSettings")); // Ánh xạ cấu hình SMTP từ appsettings.json / .env
+builder.Services.AddScoped<IEmailService, EmailService>();                                    // Dịch vụ gửi Email SMTP (MailKit) & ghi nhật ký vc_email_logs
+builder.Services.AddScoped<IPdfService, QuestPdfService>();                                   // Dịch vụ xuất PDF Phiếu kết quả khám sức khỏe chuẩn A4 (QuestPDF)
 builder.Services.AddScoped<IBcryptPasswordHasher, PasswordHasher>();
 builder.Services.AddScoped<IJwtService, JwtService>();
 builder.Services.AddLocalization();
